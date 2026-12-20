@@ -1,3 +1,3 @@
-import { boot } from "./ui.js?v=54";
+import { boot } from "./ui.js?v=55";
 
 boot();

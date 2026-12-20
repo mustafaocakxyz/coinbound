@@ -88,6 +88,26 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--gold);
   font-weight: 650;
   color: var(--gold);
 }
+.wordmark {
+  margin: 0;
+  font-family: "Silkscreen", sans-serif;
+  font-size: 28px;
+  line-height: 1.2;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gold);
+  text-align: center;
+}
+.text-link {
+  align-self: center;
+  min-height: 32px;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--bone-dim);
+  font-size: 13px;
+  text-decoration: underline;
+}
 h1, h2, h3 { font-family: "Fraunces", Georgia, serif; font-weight: 620; margin: 0; letter-spacing: -0.03em; }
 h1 { font-size: 52px; line-height: 0.9; }
 h2 { font-size: 28px; line-height: 1.05; }

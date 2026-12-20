@@ -88,6 +88,7 @@ const state = {
   draftName: "",
   accountEmail: null,
   accountGuest: false,
+  accountStep: "choose",
   accountError: "",
   accountBusy: false,
   savedAt: 0,
@@ -771,24 +772,42 @@ function screenAccount() {
       </div>
     </div>`;
   }
-  const back = state.accountGuest ? `<button class="btn btn-ghost" data-act="roster">Back</button>` : "";
+  const mark = `<p class="wordmark">Coinbound</p>`;
+  const fields = `<input id="account-email" class="name-ink" type="email" autocomplete="username" placeholder="Email" value="${esc(state.accountDraft || "")}">
+      <input id="account-pass" class="name-ink" type="password" autocomplete="current-password" placeholder="Password">
+      ${state.accountError ? `<p class="small">${esc(state.accountError)}</p>` : ""}`;
+  if (state.accountStep === "email") {
+    return `<div class="screen centered">
+      <div class="stack pick-step">
+        ${mark}
+        <h2>Sign in</h2>
+        ${fields}
+        <button class="btn btn-gold btn-block" data-act="account-in" ${state.accountBusy ? "disabled" : ""}>Sign in</button>
+        <button class="text-link" data-act="account-create">Create an account</button>
+      </div>
+    </div>`;
+  }
+  if (state.accountStep === "create") {
+    return `<div class="screen centered">
+      <div class="stack pick-step">
+        ${mark}
+        <h2>Create an account</h2>
+        ${fields}
+        <button class="btn btn-gold btn-block" data-act="account-up" ${state.accountBusy ? "disabled" : ""}>Create account</button>
+        <button class="text-link" data-act="account-email">Sign in</button>
+      </div>
+    </div>`;
+  }
   const guest = state.accountGuest
     ? ""
     : `<button class="btn btn-ghost btn-block" data-act="account-guest" ${state.accountBusy ? "disabled" : ""}>Play as Guest</button>`;
   return `<div class="screen centered">
     <div class="stack pick-step">
-      ${back}
-      <p class="kicker">Coinbound</p>
+      ${mark}
       <h2>Sign in</h2>
-      <p class="small muted">${state.accountGuest ? "Sign in and the heroes on this phone join the account." : "Sign in to keep your heroes. A guest can sign in later from this same phone."}</p>
       <button class="btn btn-gold btn-block" data-act="account-google" ${state.accountBusy ? "disabled" : ""}>Sign in with Google</button>
+      <button class="btn btn-ghost btn-block" data-act="account-email" ${state.accountBusy ? "disabled" : ""}>Sign in with email</button>
       ${guest}
-      <p class="small muted">or use email</p>
-      <input id="account-email" class="name-ink" type="email" autocomplete="username" placeholder="Email" value="${esc(state.accountDraft || "")}">
-      <input id="account-pass" class="name-ink" type="password" autocomplete="current-password" placeholder="Password">
-      ${state.accountError ? `<p class="small">${esc(state.accountError)}</p>` : ""}
-      <button class="btn btn-ghost btn-block" data-act="account-up" ${state.accountBusy ? "disabled" : ""}>Create account</button>
-      <button class="btn btn-ghost btn-block" data-act="account-in" ${state.accountBusy ? "disabled" : ""}>Sign in</button>
     </div>
   </div>`;
 }
@@ -2482,6 +2501,15 @@ function onClick(event) {
   }
   if (act === "account") {
     state.accountError = "";
+    state.accountStep = "choose";
+    state.screen = "account";
+    render();
+    return;
+  }
+  if (act === "account-email" || act === "account-create") {
+    readAccountForm();
+    state.accountError = "";
+    state.accountStep = act === "account-create" ? "create" : "email";
     state.screen = "account";
     render();
     return;
