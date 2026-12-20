@@ -37,6 +37,7 @@ import {
   isBlessingGate,
   materializeFoe,
 } from "./story.js";
+import { pullSave, pushSave, sessionUser, signInAccount, signInGoogle, signInGuest, signOutAccount, signUpAccount } from "./account.js?v=2";
 
 const SAVE_KEY = "coinbound-v1";
 const SCENE_FOR = {
@@ -85,6 +86,11 @@ const state = {
   heroId: null,
   namingSlot: 0,
   draftName: "",
+  accountEmail: null,
+  accountGuest: false,
+  accountError: "",
+  accountBusy: false,
+  savedAt: 0,
   nameNeed: false,
   storePick: false,
   trainOpen: null,
@@ -355,6 +361,7 @@ function load() {
     if (!raw) return;
     const data = JSON.parse(raw);
     state.mute = !!data.mute;
+    state.savedAt = data.savedAt || 0;
     state.bestGauntlet = data.bestGauntlet || 0;
     state.epitaph = data.epitaph || null;
     state.slots = Array.isArray(data.slots)
@@ -415,18 +422,132 @@ function applyHero(hero) {
   hero.gear = kit.gear;
 }
 
+let accountReady = false;
+let accountDirty = false;
+let pushTimer = 0;
+let cloudQuiet = false;
+
+function cloudPayload() {
+  return {
+    mute: state.mute,
+    bestGauntlet: state.bestGauntlet,
+    epitaph: state.epitaph,
+    heroId: state.heroId,
+    slots: state.slots,
+    savedAt: state.savedAt,
+  };
+}
+
+function writeLocal(payload) {
+  localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+}
+
 function save() {
   commitHero();
-  localStorage.setItem(
-    SAVE_KEY,
-    JSON.stringify({
-      mute: state.mute,
-      bestGauntlet: state.bestGauntlet,
-      epitaph: state.epitaph,
-      heroId: state.heroId,
-      slots: state.slots,
-    })
-  );
+  state.savedAt = Date.now();
+  const payload = cloudPayload();
+  writeLocal(payload);
+  if (cloudQuiet) return;
+  if ((state.accountEmail || state.accountGuest) && accountReady) schedulePush(payload);
+  else if (!accountReady) accountDirty = true;
+}
+
+function schedulePush(payload) {
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(() => {
+    pushSave(payload, payload.savedAt).catch(() => {
+      state.accountError = "The account could not be reached.";
+    });
+  }, 700);
+}
+
+function applyCloud(payload) {
+  cloudQuiet = true;
+  state.mute = !!payload.mute;
+  state.bestGauntlet = payload.bestGauntlet || 0;
+  state.epitaph = payload.epitaph || null;
+  state.slots = Array.isArray(payload.slots)
+    ? [0, 1, 2, 3].map((index) => normalizeHero(payload.slots[index]))
+    : [null, null, null, null];
+  state.savedAt = payload.savedAt || Date.now();
+  state.heroId = null;
+  state.run = null;
+  state.coins = 0;
+  state.levels = {};
+  state.training = {};
+  state.reach = 1;
+  state.cleared = 0;
+  state.trainee = null;
+  setMuted(state.mute);
+  writeLocal(cloudPayload());
+  cloudQuiet = false;
+}
+
+function clearPhone() {
+  cloudQuiet = true;
+  state.slots = [null, null, null, null];
+  state.heroId = null;
+  state.run = null;
+  state.coins = 0;
+  state.levels = {};
+  state.training = {};
+  state.reach = 1;
+  state.cleared = 0;
+  state.trainee = null;
+  state.savedAt = Date.now();
+  writeLocal(cloudPayload());
+  cloudQuiet = false;
+}
+
+async function adoptGuest() {
+  const raw = sessionStorage.getItem("coinbound-guest");
+  if (!raw) return;
+  sessionStorage.removeItem("coinbound-guest");
+  let guest;
+  try {
+    guest = JSON.parse(raw);
+  } catch {
+    return;
+  }
+  const remote = await pullSave();
+  const remoteHas = !!remote?.payload?.slots?.some(Boolean);
+  if (!remoteHas && guest?.slots?.some(Boolean)) {
+    applyCloud(guest);
+    await pushSave(cloudPayload(), state.savedAt || Date.now());
+  }
+}
+
+async function reconcile() {
+  const remote = await pullSave();
+  const remoteAt = remote ? Date.parse(remote.updated_at) : 0;
+  const remoteHas = !!remote?.payload?.slots?.some(Boolean);
+  const localHas = state.slots.some(Boolean);
+  if (remoteHas && (!localHas || remoteAt > (state.savedAt || 0))) {
+    applyCloud(remote.payload);
+    accountDirty = false;
+    return;
+  }
+  if (localHas && (state.accountEmail || state.accountGuest)) await pushSave(cloudPayload(), state.savedAt || Date.now());
+  accountDirty = false;
+}
+
+async function settleAccount() {
+  try {
+    const user = await sessionUser();
+    state.accountGuest = !!user?.is_anonymous;
+    state.accountEmail = user && !user.is_anonymous ? user.email || "Signed in" : null;
+    if (user && !user.is_anonymous) await adoptGuest();
+    if (user) await reconcile();
+    if (user) state.screen = "roster";
+  } catch {
+    state.accountError = "The account could not be reached.";
+  }
+  accountReady = true;
+  if (accountDirty && (state.accountEmail || state.accountGuest)) {
+    accountDirty = false;
+    schedulePush(cloudPayload());
+  }
+  if (state.screen === "roster" || state.screen === "create" || state.screen === "account") render();
 }
 
 function playerMax(run) {
@@ -440,7 +561,7 @@ function playerPurse(run) {
 export function boot() {
   bindClassSkills((classId) => getCharacter(classId).skills);
   load();
-  state.screen = state.slots.some(Boolean) ? "roster" : "create";
+  state.screen = "account";
   const app = document.getElementById("app");
   app.addEventListener("click", onClick);
   window.addEventListener("keydown", onKey);
@@ -457,6 +578,7 @@ export function boot() {
     stepPick(dx < 0 ? 1 : -1);
   }, { passive: true });
   render();
+  settleAccount();
 }
 
 const IRIS_SHUT = 240;
@@ -567,6 +689,8 @@ function paint() {
       return screenKit();
     case "roster":
       return screenRoster();
+    case "account":
+      return screenAccount();
     case "create":
       return screenCreate();
     case "dungeon":
@@ -590,7 +714,8 @@ function screenRoster() {
   const rows = state.slots
     .map((hero, index) => {
       if (!hero) {
-        return `<button class="slot empty" data-act="slot-new" data-slot="${index}"><span class="slot-plus">+</span><span>New hero</span></button>`;
+        const glow = !state.slots.some(Boolean) && index === 0 ? " glow" : "";
+        return `<button class="slot empty${glow}" data-act="slot-new" data-slot="${index}"><span class="slot-plus">+</span><span>New hero</span></button>`;
       }
       const def = getCharacter(hero.classId);
       const hp = def.hp + (hero.training?.hp || 0) * 10;
@@ -618,6 +743,7 @@ function screenRoster() {
     <div class="brand">
       <p class="kicker">Coinbound</p>
       <h2>Your heroes</h2>
+      <button class="btn btn-ghost" data-act="account">${state.accountEmail ? "Account" : "Sign in"}</button>
     </div>
     <div class="slot-list">${rows}</div>
     ${
@@ -631,6 +757,87 @@ function screenRoster() {
         : ""
     }
   </div>`;
+}
+
+function screenAccount() {
+  if (state.accountEmail) {
+    return `<div class="screen centered">
+      <div class="stack pick-step">
+        <button class="btn btn-ghost" data-act="roster">Back</button>
+        <h2>Account</h2>
+        <p class="small">${esc(state.accountEmail)}</p>
+        <p class="small muted">The heroes are kept on this account. Signing out clears them from this phone.</p>
+        <button class="btn btn-danger btn-block" data-act="account-out" ${state.accountBusy ? "disabled" : ""}>Sign out</button>
+      </div>
+    </div>`;
+  }
+  const back = state.accountGuest ? `<button class="btn btn-ghost" data-act="roster">Back</button>` : "";
+  const guest = state.accountGuest
+    ? ""
+    : `<button class="btn btn-ghost btn-block" data-act="account-guest" ${state.accountBusy ? "disabled" : ""}>Play as Guest</button>`;
+  return `<div class="screen centered">
+    <div class="stack pick-step">
+      ${back}
+      <p class="kicker">Coinbound</p>
+      <h2>Sign in</h2>
+      <p class="small muted">${state.accountGuest ? "Sign in and the heroes on this phone join the account." : "Sign in to keep your heroes. A guest can sign in later from this same phone."}</p>
+      <button class="btn btn-gold btn-block" data-act="account-google" ${state.accountBusy ? "disabled" : ""}>Sign in with Google</button>
+      ${guest}
+      <p class="small muted">or use email</p>
+      <input id="account-email" class="name-ink" type="email" autocomplete="username" placeholder="Email" value="${esc(state.accountDraft || "")}">
+      <input id="account-pass" class="name-ink" type="password" autocomplete="current-password" placeholder="Password">
+      ${state.accountError ? `<p class="small">${esc(state.accountError)}</p>` : ""}
+      <button class="btn btn-ghost btn-block" data-act="account-up" ${state.accountBusy ? "disabled" : ""}>Create account</button>
+      <button class="btn btn-ghost btn-block" data-act="account-in" ${state.accountBusy ? "disabled" : ""}>Sign in</button>
+    </div>
+  </div>`;
+}
+
+function readAccountForm() {
+  const email = document.querySelector("#account-email");
+  if (email) state.accountDraft = email.value.trim();
+  const pass = document.querySelector("#account-pass");
+  return { email: state.accountDraft || "", password: pass ? pass.value : "" };
+}
+
+function accountMessage(error) {
+  const text = String(error?.message || "");
+  if (/password/i.test(text) && /least|short|weak/i.test(text)) return "Use a password of at least 6 characters.";
+  if (/invalid login/i.test(text)) return "That email and password do not match.";
+  if (/valid email/i.test(text)) return "That email does not look right.";
+  return "The account could not be reached.";
+}
+
+async function enterAccount(kind) {
+  const { email, password } = readAccountForm();
+  if (!email || password.length < 6) {
+    state.accountError = "Use an email and a password of at least 6 characters.";
+    render();
+    return;
+  }
+  state.accountBusy = true;
+  state.accountError = "";
+  render();
+  try {
+    const result = kind === "up" ? await signUpAccount(email, password) : await signInAccount(email, password);
+    const user = result.session?.user || result.user;
+    if (!result.session) {
+      state.accountError = user ? "That email already has an account. Sign in." : "Check the email to finish signing up.";
+      state.accountBusy = false;
+      render();
+      return;
+    }
+    state.accountEmail = result.session.user.email || email;
+    await reconcile();
+    state.accountBusy = false;
+    state.accountGuest = false;
+    state.screen = "roster";
+    render();
+  } catch (error) {
+    state.accountError = accountMessage(error);
+    state.accountBusy = false;
+    render();
+  }
 }
 
 function readDraftName() {
@@ -650,6 +857,7 @@ function screenCreate() {
   return `<div class="screen centered">
     <div class="stack pick-step reel">
       ${back}
+      <button class="btn btn-ghost" data-act="account">${state.accountEmail ? "Account" : "Sign in"}</button>
       <p class="kicker">A new hero</p>
       <h2>Who are you</h2>
       <div class="reel-nav">
@@ -2270,6 +2478,67 @@ function onClick(event) {
   if (act === "gauntlet") {
     state.screen = "gselect";
     render();
+    return;
+  }
+  if (act === "account") {
+    state.accountError = "";
+    state.screen = "account";
+    render();
+    return;
+  }
+  if (act === "account-google") {
+    state.accountBusy = true;
+    state.accountError = "";
+    render();
+    signInGoogle().catch((error) => {
+      state.accountError = /provider/i.test(error?.message || "") ? "Google sign-in is not ready yet." : accountMessage(error);
+      state.accountBusy = false;
+      render();
+    });
+    return;
+  }
+  if (act === "account-guest") {
+    state.accountBusy = true;
+    state.accountError = "";
+    render();
+    signInGuest()
+      .then(async () => {
+        state.accountGuest = true;
+        state.accountEmail = null;
+        await reconcile();
+      })
+      .catch(() => {
+        state.accountError = "Guest play could not reach the account. You can still play on this phone.";
+      })
+      .finally(() => {
+        state.accountBusy = false;
+        state.screen = "roster";
+        render();
+      });
+    return;
+  }
+  if (act === "account-up" || act === "account-in") {
+    enterAccount(act === "account-up" ? "up" : "in");
+    return;
+  }
+  if (act === "account-out") {
+    clearTimeout(pushTimer);
+    state.accountBusy = true;
+    render();
+    signOutAccount()
+      .then(() => {
+        state.accountEmail = null;
+        state.accountGuest = false;
+        state.accountBusy = false;
+        clearPhone();
+        state.screen = "account";
+        render();
+      })
+      .catch(() => {
+        state.accountError = "The account could not be reached.";
+        state.accountBusy = false;
+        render();
+      });
     return;
   }
   if (act === "roster") {

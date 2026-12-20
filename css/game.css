@@ -213,6 +213,14 @@ p { margin: 0; }
 }
 .slot .portrait { align-self: center; }
 .slot.empty { align-items: center; justify-content: center; gap: 8px; color: var(--bone-dim); }
+.slot.empty.glow {
+  color: var(--bone);
+  box-shadow: inset 0 0 0 2px var(--gold), 0 0 16px rgba(240, 193, 75, 0.35);
+  animation: slotGlow 1.6s ease-in-out infinite;
+}
+@keyframes slotGlow {
+  50% { box-shadow: inset 0 0 0 2px var(--gold), 0 0 28px rgba(240, 193, 75, 0.75); }
+}
 .slot-plus { font-family: "Silkscreen", sans-serif; font-size: 22px; color: var(--gold); line-height: 1; }
 .slot-copy {
   flex: 1;
@@ -895,6 +903,7 @@ p { margin: 0; }
 
 @media (prefers-reduced-motion: reduce) {
   .coin3d.spin-h .face, .coin3d.spin-t .face, .hero-coin .coin3d, .hp.low > i, .float { animation-duration: 0.01s !important; }
+  .slot.empty.glow { animation: none; }
 }
 
 /* Pixel pass. The fighters and the coin are the picture. */
