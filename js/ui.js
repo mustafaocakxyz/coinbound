@@ -22,8 +22,8 @@ import {
   wantReroll,
 } from "./engine.js?v=10";
 import { isMuted, setMuted, sfx } from "./audio.js?v=1";
-import { portrait } from "./portraits.js?v=8";
-import { coinUrl, doorUrl, markUrl } from "./pixels.js?v=12";
+import { portrait } from "./portraits.js?v=9";
+import { coinUrl, doorUrl, markUrl } from "./pixels.js?v=13";
 import { MAX_SKILL_LEVEL, bodyCost, bodyRank, scaleSkill, skillLevel, trainCharacter, trainedFlips, trainedHp, upgradeCost } from "./progress.js?v=5";
 import { bindClassSkills, buyItem, buySkill, findItem, findSkillDef, gearMods, itemOffersFor, placeItem, placeSkill, settleLoadout, skillOffersFor } from "./loadout.js?v=8";
 import { addMods, boonCost, boonText, getBoon, rollOffers, runMods, runRules, runTags, takeBoon } from "./boons.js?v=2";

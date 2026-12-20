@@ -549,10 +549,34 @@ export function markUrl(kind) {
   return urlFor(`mark-${kind}`, () => grid);
 }
 
+function trimGrid(grid) {
+  let x0 = grid[0].length;
+  let y0 = grid.length;
+  let x1 = -1;
+  let y1 = -1;
+  for (let y = 0; y < grid.length; y += 1) {
+    for (let x = 0; x < grid[0].length; x += 1) {
+      if (!grid[y][x]) continue;
+      if (x < x0) x0 = x;
+      if (y < y0) y0 = y;
+      if (x > x1) x1 = x;
+      if (y > y1) y1 = y;
+    }
+  }
+  if (x1 < 0) return grid;
+  x0 = Math.max(0, x0 - 1);
+  y0 = Math.max(0, y0 - 1);
+  x1 = Math.min(grid[0].length - 1, x1 + 1);
+  y1 = Math.min(grid.length - 1, y1 + 1);
+  return grid.slice(y0, y1 + 1).map((row) => row.slice(x0, x1 + 1));
+}
+
 export function portrait(id) {
   const creature = findFoe(id);
   const key = `cast-${id}`;
-  const alt = cache.has(key) || (creature?.art && creatureGrid(creature.art)) || heroGrid(id) || fighterGrid(id);
+  let drawn = (creature?.art && creatureGrid(creature.art)) || heroGrid(id) || fighterGrid(id);
+  if (creature && drawn) drawn = trimGrid(drawn);
+  const alt = cache.has(key) || drawn;
   if (alt) {
     const src = urlFor(key, () => alt);
     const name = creature?.name || CAST[id]?.name || id;
