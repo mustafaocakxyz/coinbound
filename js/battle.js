@@ -3,13 +3,13 @@
 import {
   startBattle, rollFace, commitFlip, availableSkills, cast, endTurn, chooseEnemySkill,
   enemyIntent, statusView, skillRestLabel, endsWithPattern, reflipLast,
-} from "./engine.js?v=211";
-import { portrait, coinUrl } from "./pixels.js?v=211";
-import { backdropUrl, actName } from "./backdrop.js?v=211";
-import { esc, face, skillInner, goldTag, hpBar } from "./parts.js?v=211";
-import { sfx } from "./sound.js?v=211";
-import * as fx from "./fx.js?v=211";
-import { battleSetup, mintGold, goldBoost } from "./run.js?v=211";
+} from "./engine.js?v=217";
+import { portrait, coinUrl } from "./pixels.js?v=217";
+import { backdropUrl, actName } from "./backdrop.js?v=217";
+import { esc, face, skillInner, goldTag, hpBar } from "./parts.js?v=217";
+import { sfx, setMusic } from "./sound.js?v=217";
+import * as fx from "./fx.js?v=217";
+import { battleSetup, mintGold, goldBoost } from "./run.js?v=217";
 
 let B = null; // { battle, root, ctx, lock, acted }
 
@@ -25,6 +25,7 @@ function center(el) {
 export function mountBattle(root, ctx) {
   const battle = startBattle(battleSetup(ctx.run, ctx.foe));
   B = { battle, root, ctx, lock: false, acted: false };
+  setMusic(ctx.kind === "boss" ? "boss" : "battle");
   const act = ctx.kind === "lap" ? 4 : ctx.run.act;
   const label = ctx.kind === "boss" ? "Boss" : ctx.kind === "elite" ? "Elite" : ctx.kind === "lap" ? `Victory lap ${ctx.run.lap + 1}` : "Fight";
   root.innerHTML = `<div class="screen battle ${ctx.kind}">
@@ -374,6 +375,7 @@ async function checkOver() {
     sfx.lose();
     await fx.die($("you-pic"));
   }
+  setMusic("calm");
   await fx.wait(450);
   const ctx = B.ctx;
   const hp = b.player.hp;

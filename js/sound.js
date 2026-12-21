@@ -290,7 +290,25 @@ export const sfx = {
   },
 };
 
-// ---------- Music: a slow pad over i-VI-III-VII, with bell notes from the scale.
+// ---------- Music. Two scores share one bus: a calm pad for menus and the map, and a driving fight score.
+// Switching cross-fades between them; only the score you hear is scheduled.
+
+let mode = "calm";
+let calmBus = null;
+let fightBus = null;
+
+function buses() {
+  if (!calmBus) {
+    calmBus = ctx.createGain();
+    fightBus = ctx.createGain();
+    calmBus.gain.value = mode === "calm" ? 1 : 0.0001;
+    fightBus.gain.value = mode === "calm" ? 0.0001 : 1;
+    calmBus.connect(musicBus);
+    fightBus.connect(musicBus);
+  }
+}
+
+// --- Calm: a slow pad over i-VI-III-VII, with bell notes from the scale.
 
 const CHORDS = [
   [220, 261.6, 329.6],
@@ -299,6 +317,12 @@ const CHORDS = [
   [196, 246.9, 293.7],
 ];
 const BELLS = [440, 523.3, 587.3, 659.3, 784, 880];
+
+function send(node, amount) {
+  const g = ctx.createGain();
+  g.gain.value = amount;
+  node.connect(g).connect(verb);
+}
 
 function pad(t, freqs, dur) {
   const f = ctx.createBiquadFilter();
@@ -311,10 +335,8 @@ function pad(t, freqs, dur) {
   g.gain.linearRampToValueAtTime(0.07, t + 1.6);
   g.gain.linearRampToValueAtTime(0.0001, t + dur + 0.6);
   f.connect(g);
-  g.connect(musicBus);
-  const send = ctx.createGain();
-  send.gain.value = 0.5;
-  g.connect(send).connect(verb);
+  g.connect(calmBus);
+  send(g, 0.5);
   for (const freq of freqs) {
     for (const det of [-6, 6]) {
       const o = ctx.createOscillator();
@@ -337,32 +359,257 @@ function bell(t, freq) {
   o.type = "sine";
   o.frequency.value = freq;
   o.connect(g);
-  g.connect(musicBus);
-  const send = ctx.createGain();
-  send.gain.value = 0.8;
-  g.connect(send).connect(verb);
+  g.connect(calmBus);
+  send(g, 0.8);
   o.start(t);
   o.stop(t + 2);
 }
 
-let step = 0;
-function musicTick() {
-  if (!ctx || !musicOn) return;
+let calmStep = 0;
+let calmTimer = null;
+function calmTick() {
+  if (!ctx || !musicOn || mode !== "calm") return;
   const t = ctx.currentTime + 0.1;
   const dur = 4.8;
-  pad(t, CHORDS[step % CHORDS.length], dur);
+  pad(t, CHORDS[calmStep % CHORDS.length], dur);
   for (let i = 0; i < 3; i += 1) if (Math.random() < 0.55) bell(t + 0.8 + i * rnd(0.9, 1.5), BELLS[Math.floor(Math.random() * BELLS.length)]);
-  step += 1;
-  musicTimer = setTimeout(musicTick, dur * 1000);
+  calmStep += 1;
+  calmTimer = setTimeout(calmTick, dur * 1000);
+}
+
+// --- Fight: D minor with a phrygian edge. Kick and snare, a sixteenth-note bass, brass stabs,
+// a staccato string arpeggio, taiko hits. The boss score is faster and heavier.
+
+const D = 73.42; // D2
+const semi = (n) => D * 2 ** (n / 12);
+// Each bar: the bass root (semitones above D2) and a chord (semitones above D3).
+const FIGHT_BARS = [
+  { root: 0, chord: [12, 15, 19] },
+  { root: 0, chord: [12, 15, 19] },
+  { root: -2, chord: [10, 14, 17] },
+  { root: -5, chord: [7, 11, 14] },
+  { root: 0, chord: [12, 15, 19] },
+  { root: 1, chord: [13, 17, 20] },
+  { root: -2, chord: [10, 14, 17] },
+  { root: -5, chord: [7, 11, 14] },
+];
+const KICK = [1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0];
+const SNARE = [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0];
+const STAB = [1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0];
+const BASS = [1, 0, 1, 1, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 1, 1];
+const OCT = [0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0];
+const ARP = [0, 3, 7, 12, 7, 3, 0, 3, 7, 12, 15, 12, 7, 3, 7, 12];
+
+let fightStep = 0;
+let fightNext = 0;
+let fightTimer = null;
+
+let driveCurve = null;
+function drive() {
+  if (!driveCurve) {
+    driveCurve = new Float32Array(1024);
+    for (let i = 0; i < 1024; i += 1) driveCurve[i] = Math.tanh(((i / 1023) * 2 - 1) * 3.2);
+  }
+  const w = ctx.createWaveShaper();
+  w.curve = driveCurve;
+  return w;
+}
+
+function voice(type, freq, t, dur, peak, { cutoff = 1200, q = 1, out = fightBus, attack = 0.004, detune = 0, through = null } = {}) {
+  const o = ctx.createOscillator();
+  o.type = type;
+  o.frequency.setValueAtTime(freq, t);
+  o.detune.value = detune;
+  const f = ctx.createBiquadFilter();
+  f.type = "lowpass";
+  f.frequency.setValueAtTime(cutoff, t);
+  f.Q.value = q;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(peak, t + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + attack + dur);
+  o.connect(f);
+  if (through) f.connect(through).connect(g);
+  else f.connect(g);
+  g.connect(out);
+  o.start(t);
+  o.stop(t + attack + dur + 0.05);
+  return g;
+}
+
+function kick(t, peak = 0.5) {
+  const o = ctx.createOscillator();
+  o.type = "sine";
+  o.frequency.setValueAtTime(155, t);
+  o.frequency.exponentialRampToValueAtTime(42, t + 0.12);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(peak, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.32);
+  o.connect(g).connect(fightBus);
+  o.start(t);
+  o.stop(t + 0.35);
+}
+
+function hiss(t, dur, peak, type, freq, q = 0.7, wet = 0) {
+  if (!noiseBuf) {
+    noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 1.5, ctx.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i += 1) d[i] = Math.random() * 2 - 1;
+  }
+  const src = ctx.createBufferSource();
+  src.buffer = noiseBuf;
+  const f = ctx.createBiquadFilter();
+  f.type = type;
+  f.frequency.value = freq;
+  f.Q.value = q;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(peak, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(f).connect(g).connect(fightBus);
+  if (wet) send(g, wet);
+  src.start(t, Math.random());
+  src.stop(t + dur + 0.02);
+}
+
+function snare(t, peak = 0.22) {
+  hiss(t, 0.18, peak, "bandpass", 1900, 0.8, 0.25);
+  voice("triangle", 190, t, 0.09, peak * 0.6, { cutoff: 2000 });
+}
+
+function hat(t, peak) {
+  hiss(t, 0.04, peak, "highpass", 7500);
+}
+
+function taiko(t, peak = 0.45) {
+  const o = ctx.createOscillator();
+  o.type = "sine";
+  o.frequency.setValueAtTime(110, t);
+  o.frequency.exponentialRampToValueAtTime(58, t + 0.3);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(peak, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
+  o.connect(g).connect(fightBus);
+  send(g, 0.35);
+  o.start(t);
+  o.stop(t + 0.65);
+  hiss(t, 0.08, peak * 0.3, "lowpass", 900);
+}
+
+function stab(t, notes, boss) {
+  for (const n of notes) {
+    for (const det of [-9, 0, 9]) {
+      const g = voice("sawtooth", semi(n + 12), t, boss ? 0.24 : 0.18, boss ? 0.055 : 0.07, { cutoff: boss ? 1700 : 1500, q: 2, detune: det, attack: 0.008 });
+      send(g, 0.25);
+    }
+  }
+}
+
+function choir(t, notes, dur) {
+  for (const n of notes) {
+    for (const det of [-14, 14]) {
+      const o = ctx.createOscillator();
+      o.type = "sawtooth";
+      o.frequency.value = semi(n + 12);
+      o.detune.value = det;
+      const f = ctx.createBiquadFilter();
+      f.type = "bandpass";
+      f.frequency.value = 900;
+      f.Q.value = 1.2;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.022, t + dur * 0.4);
+      g.gain.linearRampToValueAtTime(0.0001, t + dur);
+      o.connect(f).connect(g).connect(fightBus);
+      send(g, 0.6);
+      o.start(t);
+      o.stop(t + dur + 0.05);
+    }
+  }
+}
+
+function fightSixteenth(t, i, bar, boss) {
+  const spec = FIGHT_BARS[bar % FIGHT_BARS.length];
+  const sixteenth = 60 / (boss ? 144 : 132) / 4;
+  if (KICK[i] || (boss && i === 14)) kick(t, boss ? 0.6 : 0.6);
+  if (SNARE[i]) snare(t, 0.3);
+  if (boss && i === 15 && bar % 2 === 1) snare(t, 0.12);
+  hat(t, i % 4 === 2 ? 0.05 : i % 2 ? 0.018 : 0.03);
+  if (BASS[i]) {
+    const f = semi(spec.root + (OCT[i] ? 12 : 0));
+    voice("sawtooth", f, t, sixteenth * 0.9, boss ? 0.09 : 0.32, { cutoff: boss ? 1000 : 950, q: 3, through: boss ? drive() : null });
+    voice("sine", f, t, sixteenth * 0.9, boss ? 0.16 : 0.22, { cutoff: 400 });
+  }
+  if (STAB[i] && (bar % 2 === 1 || boss)) stab(t, spec.chord, boss);
+  if (bar % 4 >= 2 || boss) {
+    const n = spec.chord[0] + ARP[i];
+    const g = voice("triangle", semi(n + 12), t, sixteenth * 0.6, 0.08, { cutoff: 3200 });
+    send(g, 0.2);
+  }
+  if (i === 0 && bar % 2 === 0) taiko(t, boss ? 0.5 : 0.5);
+  if (boss && i === 8 && bar % 4 === 3) taiko(t, 0.5);
+  if (boss && i === 12 && bar % 4 === 3) taiko(t + sixteenth, 0.4);
+  if (boss && i === 0 && bar % 2 === 0) choir(t, spec.chord, sixteenth * 32);
+}
+
+function fightTick() {
+  if (!ctx || !musicOn || mode === "calm") return;
+  const boss = mode === "boss";
+  const sixteenth = 60 / (boss ? 144 : 132) / 4;
+  while (fightNext < ctx.currentTime + 0.15) {
+    fightSixteenth(fightNext, fightStep % 16, Math.floor(fightStep / 16), boss);
+    fightNext += sixteenth;
+    fightStep += 1;
+  }
+  fightTimer = setTimeout(fightTick, 30);
+}
+
+// --- Switching
+
+function fade(bus, to, secs = 1.2) {
+  const now = ctx.currentTime;
+  bus.gain.cancelScheduledValues(now);
+  bus.gain.setValueAtTime(Math.max(0.0001, bus.gain.value), now);
+  bus.gain.exponentialRampToValueAtTime(Math.max(0.0001, to), now + secs);
+}
+
+/** calm, battle or boss. */
+export function setMusic(next) {
+  if (next === mode) return;
+  const was = mode;
+  mode = next;
+  if (!ctx || !musicOn) return;
+  buses();
+  if (next === "calm") {
+    fade(fightBus, 0.0001, 1.6);
+    fade(calmBus, 1, 2);
+    clearTimeout(fightTimer);
+    clearTimeout(calmTimer);
+    setTimeout(calmTick, 600);
+  } else {
+    fade(calmBus, 0.0001, 0.8);
+    fade(fightBus, 1, was === "calm" ? 0.6 : 0.3);
+    clearTimeout(calmTimer);
+    clearTimeout(fightTimer);
+    fightStep = 0;
+    fightNext = ctx.currentTime + 0.12;
+    fightTick();
+  }
 }
 
 export function startMusic() {
   if (!init() || musicOn || vol.music <= 0) return;
   musicOn = true;
-  musicTick();
+  buses();
+  if (mode === "calm") calmTick();
+  else {
+    fightStep = 0;
+    fightNext = ctx.currentTime + 0.1;
+    fightTick();
+  }
 }
 
 export function stopMusic() {
   musicOn = false;
-  clearTimeout(musicTimer);
+  clearTimeout(calmTimer);
+  clearTimeout(fightTimer);
 }
