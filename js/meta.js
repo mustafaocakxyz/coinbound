@@ -1,6 +1,6 @@
 /** The profile: marks, what they have opened, settings, and the run underway. Saved on the phone and, when signed in, on the account. */
 
-import { RELICS, COINS, HERO_UNLOCKS } from "./relics.js?v=200";
+import { RELICS, COINS, HERO_UNLOCKS } from "./relics.js?v=203";
 
 export const SAVE_KEY = "coinbound-v2";
 const OLD_KEY = "coinbound-v1";
@@ -83,7 +83,8 @@ export function unlockList(profile) {
   groups.push({ title: "Heroes", rows: heroRows });
   for (const hero of ["warrior", "mage", "tank", "archer"]) {
     const rows = RELICS.filter((r) => r.classes?.includes(hero) && r.unlock > 0 && (r.kind === "starter" || r.kind === "keystone"))
-      .map((r) => ({ kind: "relic", id: r.id, cost: r.unlock, owned: profile.unlocked.relics.includes(r.id), relic: r, hero }));
+      .map((r) => ({ kind: "relic", id: r.id, cost: r.unlock, owned: profile.unlocked.relics.includes(r.id), relic: r, hero }))
+      .sort((a, b) => (a.relic.build || "").localeCompare(b.relic.build || "") || (a.relic.kind === "starter" ? -1 : 1));
     groups.push({ title: hero, hero, rows });
   }
   groups.push({ title: "Coins", rows: COINS.filter((c) => c.unlock > 0).map((c) => ({ kind: "coin", id: c.id, cost: c.unlock, owned: profile.unlocked.coins.includes(c.id), coin: c })) });

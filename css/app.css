@@ -371,3 +371,25 @@ button.skill-card:active { transform: scale(.99); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------- Builds */
+.home-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.home-row .btn { flex-direction: column !important; }
+.rc-adds { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); font-weight: 700; margin-top: 4px; }
+.mini-skills { display: flex; flex-direction: column; gap: 3px; }
+.mini-skill { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13px; }
+.mini-skill .pattern .face { width: 15px; height: 15px; }
+.mini-skill .t { font-size: 9px; }
+.build-name { color: var(--gold); }
+.book-card { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 12px; background: linear-gradient(135deg, rgba(240,193,75,.1), var(--panel) 60%); border: 1px solid rgba(240,193,75,.4); }
+.book-card.hidden { background: var(--panel); border: 1px dashed var(--line-2); opacity: .7; }
+.book-q { flex: none; width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; font-family: "Silkscreen", monospace; font-size: 22px; color: var(--dim); border: 1px dashed var(--line-2); }
+#toasts { position: fixed; left: 50%; top: calc(16px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); width: min(400px, calc(100% - 24px)); z-index: 100; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.toast { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; padding: 14px 16px; border-radius: 16px; background: linear-gradient(180deg, #2a2210, #171208); border: 1px solid var(--gold); box-shadow: 0 0 30px rgba(240,193,75,.35), 0 18px 40px rgba(0,0,0,.5); transition: opacity .35s, transform .35s; }
+.toast small { text-transform: uppercase; letter-spacing: .14em; color: var(--gold); font-weight: 800; font-size: 11px; }
+.toast b { font-family: "Silkscreen", monospace; font-size: 24px; color: #ffe7a8; }
+.toast span { font-size: 13px; color: #e6dccb; }
+.toast em { font-style: normal; color: var(--violet); font-family: "Silkscreen", monospace; font-size: 13px; }
+.toast.out { opacity: 0; transform: translateY(-10px); }
+.ul-hero .pic.xs { width: 40px; margin-right: 6px; }
+.book-card.hidden.hybrid { border-color: rgba(180,140,255,.35); }
