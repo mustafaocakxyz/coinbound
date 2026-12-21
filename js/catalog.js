@@ -21,6 +21,8 @@
  */
 
 const SKILL_PER_COIN = 15;
+/** Skills of these builds come with the game; every other skill is unlocked with marks. */
+export const FREE_BUILDS = ["paladin", "fire", "reflect", "marksman"];
 const PLAIN = 30;
 const RARE = 50;
 
@@ -69,7 +71,11 @@ export const SKILL_OFFERS = [
   { id: "toxicCloud", name: "Toxic Cloud", classes: ["archer"], builds: ["venom"], pattern: "TTH", foe: { poison: 4 } },
   { id: "dart", name: "Dart", classes: ["archer"], builds: ["venom"], pattern: "HT", damage: 5, foe: { poison: 2 } },
   { id: "blight", name: "Blight", classes: ["archer"], builds: ["venom"], pattern: "HHT", damage: 6, consume: { poison: 3 } },
-].map((offer) => ({ ...offer, cost: SKILL_PER_COIN * offer.pattern.length }));
+].map((offer) => ({
+  ...offer,
+  cost: SKILL_PER_COIN * offer.pattern.length,
+  unlock: offer.builds.length === 0 || offer.builds.some((b) => FREE_BUILDS.includes(b)) ? 0 : 10 + 6 * offer.pattern.length,
+}));
 
 export const ITEM_OFFERS = [
   // Plain: a number added to what the hero applies.

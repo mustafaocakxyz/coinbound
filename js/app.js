@@ -1,21 +1,21 @@
 /** Coinbound: screens, flow and saving. The fight itself lives in battle.js. */
 
-import { CHARACTERS, getCharacter } from "./characters.js?v=203";
-import { getRelic, getCoin, COINS, HERO_UNLOCKS } from "./relics.js?v=203";
-import { NODE_INFO, openLanes, ROWS, LANES } from "./map.js?v=203";
-import * as R from "./run.js?v=203";
-import * as M from "./meta.js?v=203";
-import { esc, face, pattern, pic, skillCard, relicCard, relicIcon, coinCard, hpBar, goldTag, marksTag, skillTags } from "./parts.js?v=203";
-import { icon } from "./icons.js?v=203";
-import { coinUrl } from "./pixels.js?v=203";
-import { actName } from "./backdrop.js?v=203";
-import { mountBattle, onBattleAct, battleActive, unmountBattle, battleKey } from "./battle.js?v=203";
-import { sfx, setVolume, unlockAudio } from "./sound.js?v=203";
-import * as fx from "./fx.js?v=203";
-import { MAX_SKILL_LEVEL } from "./progress.js?v=203";
-import * as acct from "./account.js?v=203";
-import { BUILDS, buildById, discover, DISCOVERY_MARKS, HYBRID_MARKS, keystoneFor } from "./builds.js?v=203";
-import { SKILL_OFFERS } from "./catalog.js?v=203";
+import { CHARACTERS, getCharacter } from "./characters.js?v=205";
+import { getRelic, getCoin, COINS, HERO_UNLOCKS } from "./relics.js?v=205";
+import { NODE_INFO, openLanes, ROWS, LANES } from "./map.js?v=205";
+import * as R from "./run.js?v=205";
+import * as M from "./meta.js?v=205";
+import { esc, face, pattern, pic, skillCard, relicCard, relicIcon, coinCard, hpBar, goldTag, marksTag, skillTags } from "./parts.js?v=205";
+import { icon } from "./icons.js?v=205";
+import { coinUrl } from "./pixels.js?v=205";
+import { actName } from "./backdrop.js?v=205";
+import { mountBattle, onBattleAct, battleActive, unmountBattle, battleKey } from "./battle.js?v=205";
+import { sfx, setVolume, unlockAudio } from "./sound.js?v=205";
+import * as fx from "./fx.js?v=205";
+import { MAX_SKILL_LEVEL } from "./progress.js?v=205";
+import * as acct from "./account.js?v=205";
+import { BUILDS, buildById, discover, DISCOVERY_MARKS, HYBRID_MARKS, keystoneFor } from "./builds.js?v=205";
+import { SKILL_OFFERS } from "./catalog.js?v=205";
 
 /** A build's name shows only once the player has assembled it. */
 function buildName(id) {
@@ -234,7 +234,7 @@ function screenHome() {
 
 function unlockHint() {
   const groups = M.unlockList(S.profile);
-  const afford = groups.flatMap((g) => g.rows).filter((row) => !row.owned && row.cost <= S.profile.marks).length;
+  const afford = groups.flatMap((g) => g.rows.concat(g.skills || [])).filter((row) => !row.owned && row.cost <= S.profile.marks).length;
   return afford ? `${afford} within reach` : "";
 }
 
@@ -273,19 +273,17 @@ function screenStarter() {
   const cards = choices
     .map((id) => {
       const relic = getRelic(id);
-      const skill = relic.skill ? R.skillById(hero, relic.skill) : null;
       const named = relic.build && buildName(relic.build);
-      const build = named ? `<span class="tag build">${esc(named)}</span>` : relic.build ? `<span class="tag">Leads somewhere new</span>` : `<span class="tag">Any build</span>`;
+      const build = named ? `<span class="tag build">${esc(named)}</span>` : "";
       return `<button class="starter ${S.t.pick === id ? "on" : ""}" data-act="starter-pick" data-id="${id}">
         ${relicCard(id)}
-        ${skill ? `<div class="starter-skill">${skillCard(skill)}</div>` : ""}
         ${build}
       </button>`;
     })
     .join("");
   return `<div class="screen pick">
     <div class="pick-head"><button class="btn btn-ghost" data-act="new-run">Back</button><p class="kicker">Steer your build</p><span></span></div>
-    <p class="center muted">Pick a starting relic. The run's rewards lean toward its build.</p>
+    <p class="center muted">Pick a starting relic. It nudges which rewards your run offers.</p>
     <div class="starters">${cards}</div>
     <div class="pick-foot"><button class="btn btn-gold btn-block" data-act="starter-ok" ${S.t.pick ? "" : "disabled"}>Next</button></div>
   </div>`;
@@ -586,7 +584,7 @@ function screenEnd() {
 function screenUnlocks() {
   const p = S.profile;
   const groups = M.unlockList(p)
-    .filter((g) => g.rows.length)
+    .filter((g) => g.rows.length || g.skills?.length)
     .map((g) => {
       const head = g.hero ? `<h3 class="ul-hero">${pic(g.hero, "xs")} ${esc(getCharacter(g.hero).name)}</h3>` : `<h3>${esc(g.title)}</h3>`;
       const rows = g.rows
@@ -598,23 +596,25 @@ function screenUnlocks() {
             const r = row.relic;
             const named = r.build && buildName(r.build);
             const tag = named ? `<span class="tag build">${esc(named)}</span>` : "";
-            let adds = "";
-            if (r.kind === "starter" && r.build) {
-              const skills = SKILL_OFFERS.filter((o) => o.builds.includes(r.build) && o.classes.includes(row.hero));
-              adds = `<span class="rc-adds">Adds to your runs:</span><span class="mini-skills">${skills.map((o) => `<span class="mini-skill">${pattern(o.pattern)}<b>${esc(o.name)}</b>${skillTags(o)}</span>`).join("")}</span>`;
-            }
-            main = `${relicIcon(r.id)}<span class="rc-body"><span class="rc-name">${esc(r.name)} <small>${r.kind}</small> ${tag}</span><span class="rc-text">${esc(r.text)}</span>${adds}</span>`;
+main = `${relicIcon(r.id)}<span class="rc-body"><span class="rc-name">${esc(r.name)} <small>${r.kind}</small> ${tag}</span><span class="rc-text">${esc(r.text)}</span></span>`;
           }
           const btn = row.owned ? `<span class="owned-badge">Owned</span>` : `<button class="btn btn-buy" data-act="unlock" data-kind="${row.kind}" data-id="${row.id}" data-cost="${row.cost}" ${p.marks < row.cost ? "disabled" : ""}>${marksTag(row.cost)}</button>`;
           return `<div class="relic-card ul ${row.owned ? "owned" : ""}">${main}${btn}</div>`;
         })
         .join("");
-      return head + `<div class="stack">${rows}</div>`;
+      const skills = (g.skills || [])
+        .map((row) => {
+          const btn = row.owned ? `<span class="owned-badge">Owned</span>` : `<button class="btn btn-buy" data-act="unlock" data-kind="skill" data-id="${row.id}" data-cost="${row.cost}" ${p.marks < row.cost ? "disabled" : ""}>${marksTag(row.cost)}</button>`;
+          return skillCard(row.skill, { extra: btn, cls: `ul ${row.owned ? "owned" : ""}` });
+        })
+        .join("");
+      const skillPart = skills ? `<div class="ul-sep"><span>Skills</span></div><div class="skill-list">${skills}</div>` : "";
+      return head + (rows ? `<div class="stack">${rows}</div>` : "") + skillPart;
     })
     .join("");
   return `<div class="screen unlocks">
     <div class="pick-head"><button class="btn btn-ghost" data-act="home">Back</button><p class="kicker">Unlocks</p>${marksTag(p.marks)}</div>
-    <div class="scroll"><p class="small muted">Everything you unlock joins the pool your runs draw from. A build opens with its starter relic; its keystone makes it sing.</p>${groups}</div>
+    <div class="scroll"><p class="small muted">Everything you unlock joins the pool your runs draw from: relics show up as rewards and in shops, skills as choices after fights. Mix them however you like.</p>${groups}</div>
   </div>`;
 }
 

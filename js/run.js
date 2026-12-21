@@ -1,11 +1,11 @@
 /** A run: one hero, three acts, gold that may become marks. Plain data in, plain data out, so it saves. */
 
-import { getCharacter } from "./characters.js?v=203";
-import { SKILL_OFFERS } from "./catalog.js?v=203";
-import { getFoe, creaturesAt, scaleFoe, FOES } from "./foes.js?v=203";
-import { scaleSkill, MAX_SKILL_LEVEL } from "./progress.js?v=203";
-import { RELICS, getRelic, relicFits, relicTotals, COINS, getCoin } from "./relics.js?v=203";
-import { makeAct, openLanes, ROWS } from "./map.js?v=203";
+import { getCharacter } from "./characters.js?v=205";
+import { SKILL_OFFERS } from "./catalog.js?v=205";
+import { getFoe, creaturesAt, scaleFoe, FOES } from "./foes.js?v=205";
+import { scaleSkill, MAX_SKILL_LEVEL } from "./progress.js?v=205";
+import { RELICS, getRelic, relicFits, relicTotals, COINS, getCoin } from "./relics.js?v=205";
+import { makeAct, openLanes, ROWS } from "./map.js?v=205";
 
 export const DECK_MAX = 6;
 export const ACTS = 3;
@@ -46,9 +46,8 @@ export function skillPrice(entry) {
   return 15 * (entry.base?.pattern || entry.pattern).length + 10;
 }
 
-/** Which build skills the profile has opened for a hero: a build opens with its starter. */
-export function openBuilds(profile, heroId) {
-  return RELICS.filter((r) => r.kind === "starter" && r.build && r.classes?.includes(heroId) && isUnlocked(profile, r)).map((r) => r.build);
+export function skillOpen(profile, offer) {
+  return !offer.unlock || (profile.unlocked.skills || []).includes(offer.id);
 }
 
 export function isUnlocked(profile, relic) {
@@ -56,11 +55,8 @@ export function isUnlocked(profile, relic) {
 }
 
 function skillPool(profile, run) {
-  const builds = openBuilds(profile, run.hero);
   const owned = new Set(run.skills.map((s) => s.base.id));
-  return SKILL_OFFERS.filter(
-    (o) => o.classes.includes(run.hero) && !owned.has(o.id) && (o.builds.length === 0 || o.builds.some((b) => builds.includes(b)))
-  );
+  return SKILL_OFFERS.filter((o) => o.classes.includes(run.hero) && !owned.has(o.id) && skillOpen(profile, o));
 }
 
 /** Three skills, leaning toward the target build. */
@@ -145,7 +141,6 @@ export function newRun(profile, heroId, starterId, coinId = "plain", rand = Math
     rerollsFree: 0,
     started: Date.now(),
   };
-  if (starter?.skill) run.skills.push({ base: skillById(heroId, starter.skill), level: 1 });
   const totals = relicTotals(run.relics);
   run.maxHp = hero.hp + (totals.run.maxHp || 0);
   run.hp = run.maxHp;

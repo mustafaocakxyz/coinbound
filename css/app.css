@@ -393,3 +393,7 @@ button.skill-card:active { transform: scale(.99); }
 .toast.out { opacity: 0; transform: translateY(-10px); }
 .ul-hero .pic.xs { width: 40px; margin-right: 6px; }
 .book-card.hidden.hybrid { border-color: rgba(180,140,255,.35); }
+
+.ul-sep { display: flex; align-items: center; gap: 10px; margin: 14px 0 8px; color: var(--dim); font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .12em; }
+.ul-sep::before, .ul-sep::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--line-2), transparent); }
+.skill-card.ul.owned { opacity: .55; }

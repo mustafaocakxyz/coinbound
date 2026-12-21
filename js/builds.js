@@ -2,14 +2,14 @@
  *  so any route into it counts. Names are rewards: they stay hidden until a run assembles the build.
  */
 
-import { liveSkill } from "./run.js?v=203";
-import { getRelic, relicTotals } from "./relics.js?v=203";
+import { liveSkill } from "./run.js?v=205";
+import { getRelic, relicTotals } from "./relics.js?v=205";
 
 export const BUILDS = [
   { id: "paladin", hero: "warrior", name: "Vampire", blurb: "Every hit drinks. You heal faster than they can hurt you.", need: (k) => k.lifesteal >= 3 },
   { id: "bleeder", hero: "warrior", name: "Bleeder", blurb: "Open wounds and let them run.", need: (k) => k.bleed >= 4 },
   { id: "attacker", hero: "warrior", name: "Executioner", blurb: "Expose them, wind up, end it in one swing.", need: (k) => k.expose >= 2 && k.focus >= 1 && k.big >= 1 },
-  { id: "offtank", hero: "warrior", name: "Thornguard", blurb: "Plate and spikes. Their attacks pay you back.", need: (k) => k.armor >= 2 && k.thorns >= 2 },
+  { id: "offtank", hero: "warrior", name: "Thornguard", blurb: "Plate and spikes. Their attacks pay you back.", need: (k) => k.armor >= 2 && k.thorns >= 1 && k.thornsPay >= 1 },
   { id: "fire", hero: "mage", name: "Firemage", blurb: "Stack the flames until the foe is a torch.", need: (k) => k.burn >= 4 && (k.burnPay >= 1 || k.burnBoost >= 2) },
   { id: "mender", hero: "mage", name: "Lifebinder", blurb: "Mend, regrow, and turn life into a weapon.", need: (k) => k.heal + k.regen >= 4 },
   { id: "reflect", hero: "tank", name: "Reflecting Tank", blurb: "Stand still. Everything that hits you, hits back.", need: (k) => k.thorns >= 2 && (k.thornsPay >= 1 || k.thornsBoost >= 1) },
