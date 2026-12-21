@@ -203,14 +203,14 @@ function purseFor(battle, unit) {
   return purse;
 }
 
-function mend(battle, unit, raw, events) {
+function mend(battle, unit, raw, events, cause = null) {
   const amount = Math.max(0, Math.round(raw || 0));
   if (amount <= 0 || unit.hp <= 0) return 0;
   const gained = Math.min(amount, unit.maxHp - unit.hp);
   if (gained > 0) {
     unit.hp += gained;
     if (unit.side === "player") battle.stats.healing += gained;
-    if (events) events.push({ type: "heal", target: unit.side, amount: gained });
+    if (events) events.push({ type: "heal", target: unit.side, amount: gained, cause });
   }
   if (unit.mods.overhealArmor && amount > gained) bolster(unit, amount - gained, events);
   if (unit.mods.healHarm) {
@@ -231,7 +231,7 @@ function bolster(unit, raw, events) {
   return gained;
 }
 
-function hurt(battle, unit, raw, events, { pierce = false, credit = null } = {}) {
+function hurt(battle, unit, raw, events, { pierce = false, credit = null, cause = null } = {}) {
   let amount = Math.max(0, Math.round(raw || 0));
   if (amount <= 0 || unit.hp <= 0) return 0;
   let blocked = 0;
@@ -249,7 +249,7 @@ function hurt(battle, unit, raw, events, { pierce = false, credit = null } = {})
     }
   }
   if ((amount > 0 || blocked > 0) && events) {
-    events.push({ type: "damage", target: unit.side, amount, blocked, big: amount >= 15 });
+    events.push({ type: "damage", target: unit.side, amount, blocked, big: amount >= 15, cause });
   }
   if (unit.hp <= 0) {
     if (unit.rises > 0) {
@@ -288,7 +288,7 @@ function addPair(current, tuple, cap) {
 function tickPair(battle, unit, key, events) {
   const dot = unit[key];
   if (!dot || unit.hp <= 0) return;
-  hurt(battle, unit, dot.amount, events, { pierce: true });
+  hurt(battle, unit, dot.amount, events, { pierce: true, cause: key });
   dot.turns -= 1;
   if (dot.turns <= 0) unit[key] = null;
 }
@@ -301,30 +301,69 @@ function openTurn(battle, events, first) {
   battle.fray = battle.round >= 12 ? battle.round - 11 : 0;
   if (!first && battle.phase === "player" && battle.fray > 0) {
     log(battle, `The fray takes ${battle.fray} from both callers.`);
-    hurt(battle, battle.player, battle.fray, events, { pierce: true });
-    if (battle.enemy.hp > 0) hurt(battle, battle.enemy, battle.fray, events, { pierce: true });
+    hurt(battle, battle.player, battle.fray, events, { pierce: true, cause: "fray" });
+    if (battle.enemy.hp > 0) hurt(battle, battle.enemy, battle.fray, events, { pierce: true, cause: "fray" });
   }
   if (!first && me.hp > 0) {
     tickPair(battle, me, "bleed", events);
     if (me.burn > 0 && me.hp > 0) {
-      hurt(battle, me, me.burn, events, { pierce: true });
+      hurt(battle, me, me.burn, events, { pierce: true, cause: "burn" });
       me.burnHeld = other.mods.burnSlow ? !me.burnHeld : false;
       if (!me.burnHeld) me.burn = Math.max(0, me.burn - 1);
     }
     if (me.poison > 0 && me.hp > 0) {
-      const dealt = hurt(battle, me, me.poison, events, { pierce: true });
+      const dealt = hurt(battle, me, me.poison, events, { pierce: true, cause: "poison" });
       if (other.mods.poisonArmor) bolster(other, dealt, events);
-      me.poison = Math.min(POISON_CAP, me.poison + (other.mods.poisonGrow || 1));
+      me.poison = Math.min(me.side === "player" ? PLAYER_CAPS.poison : POISON_CAP, me.poison + (other.mods.poisonGrow || 1));
     }
     if (me.hp > 0 && me.regen) {
-      mend(battle, me, me.regen.amount, events);
+      mend(battle, me, me.regen.amount, events, "regen");
       me.regen.turns -= 1;
       if (me.regen.turns <= 0) me.regen = null;
     }
   }
   if (me.hp > 0 && me.passive === "shieldwall") bolster(me, 6, events);
+  if (!first && me.side === "player" && me.hp > 0 && battle.coin === "cursed") {
+    hurt(battle, me, 3, events, { pierce: true, cause: "curse" });
+  }
+  if (me.side === "player" && battle.carried && battle.carried.length) {
+    battle.ribbon = battle.carried.slice();
+    battle.carried = null;
+  }
   if (first && me.side === "player" && battle.boons.includes("ironStart")) bolster(me, 12, events);
-  battle.purse = purseFor(battle, me);
+  if (first && me.side === "player" && me.mods.startArmor) bolster(me, me.mods.startArmor, events);
+  battle.purse = Math.max(0, purseFor(battle, me) - (me.stolen || 0));
+  me.stolen = 0;
+  battle.reflipsLeft = me.side === "player" ? me.mods.reflip || 0 : 0;
+  if (me.side === "player") prepNext(battle);
+}
+
+const COIN_LEAN = { sun: ["H", 0.65], moon: ["T", 0.65] };
+
+function coinFace(battle) {
+  const kind = battle.coin || "plain";
+  const prev = battle.prevFace;
+  if (COIN_LEAN[kind]) {
+    const [face, odds] = COIN_LEAN[kind];
+    return Math.random() < odds ? face : face === "H" ? "T" : "H";
+  }
+  if (kind === "twin" && prev) return Math.random() < 0.65 ? prev : prev === "H" ? "T" : "H";
+  if (kind === "swing" && prev) return Math.random() < 0.65 ? (prev === "H" ? "T" : "H") : prev;
+  return Math.random() < 0.5 ? "H" : "T";
+}
+
+/** The player's next face is decided ahead, so a peek can show it. */
+function prepNext(battle) {
+  if (battle.phase !== "player") return;
+  const me = battle.player;
+  if (me.jinx) {
+    battle.nextFace = me.jinx;
+    battle.nextJinxed = true;
+    me.jinx = null;
+    return;
+  }
+  battle.nextJinxed = false;
+  battle.nextFace = coinFace(battle);
 }
 
 export function startBattle(opts) {
@@ -364,7 +403,14 @@ export function startBattle(opts) {
     secondWindUsed: false,
     playerPurse: opts.playerPurse || player.purseMax,
     might: opts.might || 0,
+    coin: opts.coin || "plain",
+    prevFace: null,
+    nextFace: null,
+    nextJinxed: false,
+    reflipsLeft: 0,
+    carried: null,
   };
+  if (opts.playerMods) player.mods = { ...player.mods, ...opts.playerMods };
   log(battle, `${battle.title}. ${player.name} faces ${enemy.name}.`);
   openTurn(battle, null, true);
   battle.intent = pickEnemySkill(battle);
@@ -446,6 +492,7 @@ export function rollFace(battle, side) {
     return leanFace(battle, unit);
   }
   battle.lastLean = false;
+  if (side === "player") return battle.nextFace || coinFace(battle);
   return Math.random() < 0.5 ? "H" : "T";
 }
 
@@ -454,6 +501,8 @@ export function commitFlip(battle, face) {
   battle.ribbon.push(face);
   battle.purse -= 1;
   battle.flipsThisTurn += 1;
+  battle.prevFace = face;
+  if (active(battle).side === "player") prepNext(battle);
   if (active(battle).side === "player") battle.stats.flips += 1;
   return { ok: true, events: [] };
 }
@@ -469,6 +518,17 @@ export function wantReroll(battle) {
   const nowScore = now ? skillScore(now, me) : 0;
   const altScore = alt ? skillScore(alt, me) : 0;
   return altScore > nowScore + 4;
+}
+
+/** A relic's re-flip: the last coin is thrown again. No cost, no bonus. */
+export function reflipLast(battle) {
+  if (battle.phase !== "player" || !battle.reflipsLeft || !battle.ribbon.length || over(battle)) return { ok: false };
+  const face = coinFace(battle);
+  battle.ribbon[battle.ribbon.length - 1] = face;
+  battle.prevFace = face;
+  battle.reflipsLeft -= 1;
+  prepNext(battle);
+  return { ok: true, face };
 }
 
 export function rerollLast(battle) {
@@ -511,19 +571,22 @@ function alternating(pattern) {
 }
 
 /** mods are the caster's gear: each one adds to what the cast applies. */
+const PLAYER_CAPS = { burn: 8, poison: 6, bleed: 8 };
+
 function applyFoeSpec(foe, spec, kiln, mods = {}) {
   if (!spec) return 0;
   let count = 0;
+  const soft = foe.side === "player";
   if (spec.bleed) {
-    foe.bleed = addPair(foe.bleed, [spec.bleed[0] + (mods.bleedPlus || 0), spec.bleed[1]], BLEED_CAP);
+    foe.bleed = addPair(foe.bleed, [spec.bleed[0] + (mods.bleedPlus || 0), spec.bleed[1]], soft ? PLAYER_CAPS.bleed : BLEED_CAP);
     count += 1;
   }
   if (spec.burn) {
-    foe.burn = Math.min(BURN_CAP, foe.burn + spec.burn + (mods.burnPlus || 0) + (kiln ? 1 : 0));
+    foe.burn = Math.min(soft ? PLAYER_CAPS.burn : BURN_CAP * (mods.burnMult || 1), foe.burn + (spec.burn + (mods.burnPlus || 0) + (kiln ? 1 : 0)) * (mods.burnMult || 1));
     count += 1;
   }
   if (spec.poison) {
-    foe.poison = Math.min(POISON_CAP, foe.poison + spec.poison + (mods.poisonPlus || 0));
+    foe.poison = Math.min(soft ? PLAYER_CAPS.poison : POISON_CAP, foe.poison + spec.poison + (mods.poisonPlus || 0));
     count += 1;
   }
   if (spec.weak) {
@@ -533,6 +596,18 @@ function applyFoeSpec(foe, spec, kiln, mods = {}) {
   if (spec.expose) {
     foe.expose = Math.max(foe.expose, spec.expose + (mods.exposePlus || 0));
     foe.exposeFresh = true;
+    count += 1;
+  }
+  if (spec.steal) {
+    foe.stolen = (foe.stolen || 0) + spec.steal;
+    count += 1;
+  }
+  if (spec.jinx) {
+    foe.jinx = spec.jinx;
+    count += 1;
+  }
+  if (spec.seal) {
+    foe.sealNext = (foe.sealNext || 0) + spec.seal;
     count += 1;
   }
   return count;
@@ -581,6 +656,7 @@ function thornsAgainst(battle, defender, attacker, events, blocked = 0) {
   const mirrored = Math.floor(blocked * (defender.mods.thornsReflect || 0));
   hurt(battle, attacker, defender.thorns.amount + mirrored, events, {
     pierce: true,
+    cause: "thorns",
     credit: defender.side === "player" ? "player" : null,
   });
 }
@@ -682,7 +758,8 @@ export function cast(battle, skillId) {
   if (me.mods.bleedOnHit && hadBleed && foe.bleed && damage > 0 && foe.hp > 0) {
     hurt(battle, foe, foe.bleed.amount, events, { pierce: true, credit });
   }
-  if (skill.lifesteal && taken > 0 && me.hp > 0) mend(battle, me, taken + (me.mods.stealPlus || 0), events);
+  if (skill.lifesteal && taken > 0 && me.hp > 0) mend(battle, me, (Math.round(taken * 0.4) + (me.mods.stealPlus || 0)) * (me.mods.stealMult || 1), events, "steal");
+  if (!skill.lifesteal && me.mods.vamp && taken > 0 && me.hp > 0) mend(battle, me, Math.round(taken * me.mods.vamp), events, "steal");
   if (foe.hp > 0 && damage > 0) thornsAgainst(battle, foe, me, events, blocked);
 
   if (me.hp > 0 && heal > 0) mend(battle, me, heal, events);
@@ -693,6 +770,7 @@ export function cast(battle, skillId) {
 
   if (foe.hp > 0 && foe.rises === foeRises) {
     let debuffs = applyFoeSpec(foe, skill.foe, me.passive === "kiln", me.mods);
+    if (me.mods.exposeFocus && skill.foe?.expose && me.hp > 0) me.focus = 1;
     if (me.passive === "umbra" && alternating(skill.pattern) && !skill.foe?.expose) {
       foe.expose = Math.max(foe.expose, 1);
       debuffs += 1;
@@ -732,12 +810,25 @@ export function endTurn(battle) {
     battle.shade = false;
   }
   if (over(battle)) return { ok: true, events };
+  if (me.side === "player" && me.mods.carryFace && battle.ribbon.length) battle.carried = battle.ribbon.slice(-me.mods.carryFace);
   endOwnStatuses(me);
   if (me.side === "player") battle.fateEyeArmed = null;
   battle.phase = me.side === "player" ? "enemy" : "player";
   if (battle.phase === "player") battle.round += 1;
   openTurn(battle, events, false);
-  if (battle.phase === "player") battle.intent = pickEnemySkill(battle);
+  if (battle.phase === "player") {
+    battle.intent = pickEnemySkill(battle);
+    const me2 = battle.player;
+    if (me2.sealNext) {
+      const open = me2.skills.filter((skill) => !resting(skill, battle.round)).sort((a, b) => b.pattern.length - a.pattern.length);
+      for (let i = 0; i < me2.sealNext && i < open.length; i += 1) {
+        open[i].restUntil = battle.round + 1;
+        open[i].sealed = true;
+        events.push({ type: "seal", target: "player", skill: open[i].id });
+      }
+      me2.sealNext = 0;
+    }
+  }
   return { ok: true, events };
 }
 

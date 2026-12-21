@@ -55,7 +55,6 @@ export async function signInGoogle() {
   const redirectTo = here();
   const user = await sessionUser();
   if (user?.is_anonymous) {
-    sessionStorage.setItem("coinbound-guest", localStorage.getItem("coinbound-v1") || "");
     const linked = await db.auth.linkIdentity({ provider: "google", options: { redirectTo } });
     if (!linked.error) return;
   }

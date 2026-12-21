@@ -31,6 +31,8 @@ export const SKILL_OFFERS = [
   { id: "mend", name: "Mend", classes: ["mage"], builds: ["mender"], pattern: "HH", heal: 14 },
   { id: "renew", name: "Renew", classes: ["mage"], builds: ["mender"], pattern: "TH", self: { regen: [5, 3] } },
   { id: "bloom", name: "Bloom", classes: ["mage"], builds: ["mender"], pattern: "TTH", damage: 12, bonusIfRegen: 10 },
+  { id: "fireball", name: "Fireball", classes: ["mage"], builds: ["fire"], pattern: "HHT", damage: 10, foe: { burn: 4 } },
+  { id: "inferno", name: "Inferno", classes: ["mage"], builds: ["fire"], pattern: "THTH", damage: 8, damagePer: { burn: 2 } },
   { id: "wither", name: "Wither", classes: ["mage"], builds: [], pattern: "HTT", damage: 8, foe: { weak: 2 } },
 
   // Warrior
@@ -40,13 +42,18 @@ export const SKILL_OFFERS = [
   { id: "roar", name: "Roar", classes: ["warrior"], builds: ["attacker"], pattern: "HH", armor: 6, self: { focus: true } },
   { id: "bristle", name: "Bristle", classes: ["warrior"], builds: ["offtank"], pattern: "HHT", armor: 10, self: { thorns: [4, 2] } },
   { id: "riposte", name: "Riposte", classes: ["warrior"], builds: ["offtank"], pattern: "TTH", damage: 8, damagePer: { thorns: 2 } },
-  { id: "drain", name: "Drain", classes: ["warrior"], builds: ["paladin"], pattern: "THH", damage: 12, lifesteal: true },
-  { id: "smite", name: "Smite", classes: ["warrior"], builds: ["paladin"], pattern: "HTT", damage: 18, lifesteal: true },
+  { id: "drain", name: "Drain", classes: ["warrior"], builds: ["paladin"], pattern: "THH", damage: 10, lifesteal: true },
+  { id: "bloodlust", name: "Bloodlust", classes: ["warrior"], builds: ["paladin"], pattern: "TH", damage: 7, lifesteal: true },
+  { id: "feast", name: "Crimson Feast", classes: ["warrior"], builds: ["paladin"], pattern: "THTH", damage: 26, lifesteal: true },
+  { id: "lacerate", name: "Lacerate", classes: ["warrior"], builds: ["bleeder"], pattern: "HTT", damage: 8, foe: { bleed: [6, 3] } },
+  { id: "smite", name: "Smite", classes: ["warrior"], builds: ["paladin"], pattern: "HTT", damage: 16, lifesteal: true },
 
   // Tank
   { id: "slam", name: "Slam", classes: ["tank"], builds: ["untouchable"], pattern: "HT", damage: 4, damagePer: { armor: 2 } },
   { id: "spikes", name: "Spikes", classes: ["tank"], builds: ["reflect"], pattern: "TH", armor: 8, self: { thorns: [4, 2] } },
   { id: "spite", name: "Spite", classes: ["tank"], builds: ["reflect"], pattern: "HHT", damage: 8, consume: { thorns: 3 } },
+  { id: "bramble", name: "Bramble", classes: ["tank"], builds: ["reflect"], pattern: "HH", armor: 10, self: { thorns: [5, 3] } },
+  { id: "retaliate", name: "Retaliate", classes: ["tank"], builds: ["reflect"], pattern: "THT", damage: 6, damagePer: { thorns: 3 } },
   { id: "recover", name: "Recover", classes: ["tank"], builds: ["sustain"], pattern: "THH", heal: 16 },
   { id: "endure", name: "Endure", classes: ["tank"], builds: ["sustain"], pattern: "TTH", armor: 6, self: { regen: [5, 3] } },
   { id: "toxin", name: "Toxin", classes: ["tank"], builds: ["slowkill"], pattern: "HTH", armor: 8, foe: { poison: 2 } },
@@ -57,6 +64,9 @@ export const SKILL_OFFERS = [
   { id: "aim", name: "Aim", classes: ["archer"], builds: ["marksman"], pattern: "HH", damage: 4, self: { focus: true } },
   { id: "tag", name: "Tag", classes: ["archer"], builds: ["marksman"], pattern: "TH", damage: 6, foe: { expose: 2 } },
   { id: "pierce", name: "Pierce", classes: ["archer"], builds: ["marksman"], pattern: "THT", damage: 14, bonusIfExposed: 10 },
+  { id: "steady", name: "Steady", classes: ["archer"], builds: ["marksman"], pattern: "T", armor: 4, self: { focus: true } },
+  { id: "headshot", name: "Headshot", classes: ["archer"], builds: ["marksman"], pattern: "HTHT", damage: 22, bonusIfExposed: 14 },
+  { id: "toxicCloud", name: "Toxic Cloud", classes: ["archer"], builds: ["venom"], pattern: "TTH", foe: { poison: 4 } },
   { id: "dart", name: "Dart", classes: ["archer"], builds: ["venom"], pattern: "HT", damage: 5, foe: { poison: 2 } },
   { id: "blight", name: "Blight", classes: ["archer"], builds: ["venom"], pattern: "HHT", damage: 6, consume: { poison: 3 } },
 ].map((offer) => ({ ...offer, cost: SKILL_PER_COIN * offer.pattern.length }));

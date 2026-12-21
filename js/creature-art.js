@@ -460,6 +460,222 @@ function golem(g, ramp, rune) {
   rect(g, 20, 8, 4, 1, moss);
 }
 
+/** A cutpurse rat: hunched, hooded, clutching a sack of stolen coin. */
+function rat(g, fur, cloth) {
+  const cx = 22;
+  // tail
+  for (let i = 0; i < 16; i += 1) {
+    const x = 34 + Math.round(i * 0.7);
+    const y = 54 - Math.round(Math.sin(i / 3) * 4) - Math.floor(i / 4);
+    plot(g, x, y, [214, 150, 150]);
+    plot(g, x, y + 1, [170, 104, 112]);
+  }
+  // body and hood
+  ball(g, cx, 42, 12, 14, cloth);
+  ball(g, cx - 1, 26, 10, 9, cloth);
+  // face in the hood
+  ball(g, cx - 3, 28, 6, 5, fur);
+  rows(g, cx - 9, 29, [3, 2, 2, 1], fur);
+  plot(g, cx - 12, 30, [60, 36, 40]);
+  plot(g, cx - 12, 29, [240, 160, 170]);
+  rect(g, cx - 5, 26, 2, 2, [255, 214, 90]);
+  plot(g, cx - 5, 26, WHITE);
+  rect(g, cx - 1, 26, 2, 2, [255, 214, 90]);
+  plot(g, cx - 1, 26, WHITE);
+  // whiskers
+  for (const [x, y] of [[cx - 13, 31], [cx - 14, 31], [cx - 13, 33], [cx - 14, 34]]) plot(g, x, y, fur.h);
+  // ears out of the hood
+  ball(g, cx - 8, 18, 3, 3, fur);
+  ball(g, cx + 5, 18, 3, 3, fur);
+  plot(g, cx - 8, 18, [226, 140, 150]);
+  plot(g, cx + 5, 18, [226, 140, 150]);
+  // dagger hand
+  ball(g, cx - 11, 42, 3, 3, fur);
+  rect(g, cx - 12, 33, 2, 8, [200, 206, 216]);
+  plot(g, cx - 12, 33, WHITE);
+  rect(g, cx - 13, 41, 4, 1, WOOD.d);
+  // coin sack
+  ball(g, cx + 12, 46, 7, 8, WOOD);
+  rect(g, cx + 10, 37, 5, 2, WOOD.d);
+  for (const [x, y] of [[cx + 9, 35], [cx + 12, 34], [cx + 15, 36]]) {
+    rect(g, x, y, 3, 3, GOLD.l);
+    plot(g, x, y, GOLD.h);
+    plot(g, x + 2, y + 2, GOLD.d);
+  }
+  rect(g, cx + 10, 46, 4, 1, WOOD.d);
+  // feet
+  rect(g, cx - 8, 56, 6, 3, fur.d);
+  rect(g, cx + 2, 56, 6, 3, fur.d);
+}
+
+/** A cinder imp: horned, grinning, a flame cupped in one hand. */
+function imp(g, skin, fire) {
+  const cx = 24;
+  // tail
+  for (let i = 0; i < 12; i += 1) plot(g, cx + 9 + i, 50 - Math.round(Math.sin(i / 2.5) * 3), skin.d);
+  rect(g, cx + 20, 45, 3, 3, skin.m);
+  // legs
+  rect(g, cx - 7, 48, 5, 10, skin.m);
+  rect(g, cx + 2, 48, 5, 10, skin.d);
+  rect(g, cx - 8, 57, 7, 2, skin.d);
+  rect(g, cx + 2, 57, 7, 2, skin.d);
+  // body
+  ball(g, cx, 40, 10, 11, skin);
+  rect(g, cx - 4, 42, 8, 1, skin.d);
+  // head
+  ball(g, cx, 24, 11, 10, skin);
+  // horns
+  for (let i = 0; i < 8; i += 1) {
+    plot(g, cx - 9 - Math.floor(i / 2), 16 - i, i < 4 ? [80, 56, 50] : [60, 40, 38]);
+    plot(g, cx - 8 - Math.floor(i / 2), 16 - i, [110, 80, 70]);
+    plot(g, cx + 9 + Math.floor(i / 2), 16 - i, [60, 40, 38]);
+    plot(g, cx + 8 + Math.floor(i / 2), 16 - i, [90, 64, 56]);
+  }
+  // eyes and grin
+  rect(g, cx - 6, 22, 4, 3, fire.h);
+  rect(g, cx + 2, 22, 4, 3, fire.h);
+  plot(g, cx - 5, 23, INK);
+  plot(g, cx + 3, 23, INK);
+  rect(g, cx - 6, 29, 12, 2, INK);
+  for (const x of [cx - 5, cx - 2, cx + 1, cx + 4]) plot(g, x, 29, WHITE);
+  plot(g, cx - 7, 28, INK);
+  plot(g, cx + 6, 28, INK);
+  // arms
+  ball(g, cx - 12, 38, 3, 6, skin);
+  ball(g, cx + 12, 36, 3, 5, skin);
+  // flame in hand: a teardrop, hot at the core
+  for (let y = 14; y <= 33; y += 1) {
+    const t = (y - 14) / 19;
+    const hw = Math.round(Math.sin(Math.min(1, t * 1.25) * Math.PI * 0.5) * 5 * (t < 0.85 ? 1 : (1 - t) * 6));
+    for (let x = cx + 14 - hw; x <= cx + 14 + hw; x += 1) {
+      const d = Math.abs(x - (cx + 14)) / Math.max(1, hw);
+      plot(g, x, y, d > 0.7 ? [204, 70, 30] : d > 0.35 ? [250, 142, 44] : t > 0.45 ? [255, 236, 150] : [255, 196, 70]);
+    }
+  }
+  plot(g, cx + 12, 11, [250, 142, 44]);
+  plot(g, cx + 16, 9, [204, 70, 30]);
+  // wings
+  for (let i = 0; i < 8; i += 1) {
+    for (let y = 30 + i; y < 38; y += 1) plot(g, cx - 13 - i, y - i, i % 3 ? skin.d : skin.m);
+  }
+}
+
+/** A coiled asp with a flared hood and a hypnotic eye. */
+function snake(g, scale, eye) {
+  const cx = 24;
+  // coils
+  ball(g, cx, 54, 18, 6, scale);
+  ball(g, cx - 2, 48, 14, 5, scale);
+  ball(g, cx + 1, 43, 10, 4, scale);
+  for (let x = cx - 16; x <= cx + 16; x += 4) plot(g, x, 54, scale.d);
+  // neck
+  for (let y = 18; y < 42; y += 1) {
+    const hw = 4;
+    const sway = Math.round(Math.sin(y / 5) * 2);
+    for (let x = cx - hw + sway; x <= cx + hw + sway; x += 1) plot(g, x, y, x < cx + sway ? scale.l : scale.m);
+    plot(g, cx + sway, y, y % 3 ? [236, 220, 150] : [210, 190, 120]);
+  }
+  // hood
+  for (let y = 12; y < 30; y += 1) {
+    const t = (y - 12) / 18;
+    const hw = Math.round(5 + Math.sin(t * Math.PI) * 9);
+    for (let x = cx - hw; x <= cx + hw; x += 1) {
+      const edge = Math.abs(x - cx) > hw - 2;
+      plot(g, x, y, edge ? scale.d : x < cx ? scale.l : scale.m);
+    }
+  }
+  // hood markings
+  for (const [x, y] of [[cx - 8, 19], [cx + 7, 19], [cx - 7, 23], [cx + 6, 23]]) rect(g, x, y, 2, 2, eye.d);
+  // head
+  ball(g, cx, 12, 6, 5, scale);
+  rect(g, cx - 4, 10, 3, 3, eye.h);
+  rect(g, cx + 2, 10, 3, 3, eye.h);
+  rect(g, cx - 3, 10, 1, 3, INK);
+  rect(g, cx + 3, 10, 1, 3, INK);
+  // tongue
+  rect(g, cx, 17, 1, 3, [220, 50, 70]);
+  plot(g, cx - 1, 20, [220, 50, 70]);
+  plot(g, cx + 1, 20, [220, 50, 70]);
+}
+
+/** A gore brute: a hulking ogre with a spiked club. */
+function brute(g, skin, iron) {
+  const cx = 22;
+  // legs
+  block(g, cx - 10, 46, 8, 12, { h: [140, 96, 70], l: [120, 80, 58], m: [96, 62, 44], d: [62, 40, 30] });
+  block(g, cx + 2, 46, 8, 12, { h: [140, 96, 70], l: [120, 80, 58], m: [96, 62, 44], d: [62, 40, 30] });
+  rect(g, cx - 11, 57, 10, 2, INK);
+  rect(g, cx + 1, 57, 10, 2, INK);
+  // belly
+  ball(g, cx, 37, 15, 13, skin);
+  // belt
+  rect(g, cx - 14, 44, 28, 3, WOOD.d);
+  rect(g, cx - 2, 44, 4, 3, iron.l);
+  // head
+  ball(g, cx, 18, 9, 8, skin);
+  rect(g, cx - 6, 16, 4, 2, WHITE);
+  rect(g, cx + 2, 16, 4, 2, WHITE);
+  plot(g, cx - 4, 16, INK);
+  plot(g, cx + 4, 16, INK);
+  rect(g, cx - 7, 14, 5, 1, skin.d);
+  rect(g, cx + 2, 14, 5, 1, skin.d);
+  rect(g, cx - 4, 22, 8, 2, INK);
+  plot(g, cx - 3, 21, WHITE);
+  plot(g, cx + 3, 21, WHITE);
+  // tusks
+  rect(g, cx - 5, 20, 1, 3, WHITE);
+  rect(g, cx + 4, 20, 1, 3, WHITE);
+  // arms
+  ball(g, cx - 16, 34, 5, 8, skin);
+  ball(g, cx + 16, 32, 5, 7, skin);
+  // club
+  for (let i = 0; i < 20; i += 1) {
+    const x = cx + 17 + Math.floor(i / 4);
+    const y = 30 - i;
+    rect(g, x, y, 3, 1, i < 10 ? WOOD.m : WOOD.l);
+  }
+  ball(g, cx + 22, 10, 5, 6, WOOD);
+  for (const [x, y] of [[cx + 16, 7], [cx + 27, 9], [cx + 21, 3], [cx + 25, 15], [cx + 18, 14]]) rect(g, x, y, 2, 2, iron.h);
+  // scars
+  plot(g, cx - 6, 34, skin.d);
+  plot(g, cx - 5, 35, skin.d);
+  plot(g, cx - 4, 36, skin.d);
+}
+
+/** The coin warden: a crowned knight behind a great coin shield. */
+function warden(g, steel, gold) {
+  const cx = 24;
+  // cape
+  for (let y = 18; y < 59; y += 1) {
+    const hw = 10 + Math.floor((y - 18) / 4);
+    for (let x = cx - hw; x <= cx + hw; x += 1) plot(g, x, y, x < cx ? [120, 30, 44] : [84, 18, 34]);
+  }
+  // legs
+  block(g, cx - 8, 44, 6, 14, steel);
+  block(g, cx + 2, 44, 6, 14, steel);
+  // body
+  block(g, cx - 10, 24, 20, 21, steel);
+  rect(g, cx - 10, 33, 20, 2, gold.m);
+  rect(g, cx - 1, 24, 2, 21, steel.d);
+  // helm
+  block(g, cx - 7, 8, 14, 15, steel);
+  rect(g, cx - 5, 14, 10, 2, INK);
+  rect(g, cx - 4, 14, 3, 1, [255, 220, 120]);
+  rect(g, cx + 1, 14, 3, 1, [255, 220, 120]);
+  rect(g, cx - 1, 16, 2, 5, INK);
+  // crown
+  crown(g, cx, 5, 7);
+  // spear
+  rect(g, cx + 14, 2, 2, 56, WOOD.m);
+  rect(g, cx + 14, 2, 1, 56, WOOD.l);
+  for (let i = 0; i < 6; i += 1) rect(g, cx + 15 - Math.floor(i / 2), -1 + i, 1 + Math.floor(i / 2) * 2, 1, steel.h);
+  // coin shield
+  ball(g, cx - 9, 38, 11, 11, gold);
+  ball(g, cx - 9, 38, 7, 7, { h: gold.l, l: gold.m, m: gold.m, d: gold.d });
+  rect(g, cx - 11, 34, 4, 8, gold.h);
+  rect(g, cx - 10, 35, 2, 6, gold.d);
+}
+
 const SHAPES = {
   slime: (g, t) => slime(g, TINTS[t[0]]),
   slimeKing: (g, t) => slime(g, TINTS[t[0]], { big: true }),
@@ -472,6 +688,11 @@ const SHAPES = {
   ghost: (g, t) => ghost(g, TINTS[t[0]], TINTS[t[1]].l),
   shroom: (g, t) => shroom(g, TINTS[t[0]], TINTS[t[1]]),
   golem: (g, t) => golem(g, TINTS[t[0]], TINTS[t[1]]),
+  rat: (g, t) => rat(g, TINTS[t[0]], TINTS[t[1]]),
+  imp: (g, t) => imp(g, TINTS[t[0]], TINTS[t[1]]),
+  snake: (g, t) => snake(g, TINTS[t[0]], TINTS[t[1]]),
+  brute: (g, t) => brute(g, TINTS[t[0]], TINTS[t[1]]),
+  warden: (g, t) => warden(g, TINTS.ash, GOLD),
 };
 
 /** art is [shape, ...tints]. Returns null when the shape is not drawn here. */
