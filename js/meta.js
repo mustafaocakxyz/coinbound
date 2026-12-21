@@ -1,7 +1,7 @@
 /** The profile: marks, what they have opened, settings, and the run underway. Saved on the phone and, when signed in, on the account. */
 
-import { SKILL_OFFERS } from "./catalog.js?v=205";
-import { RELICS, COINS, HERO_UNLOCKS } from "./relics.js?v=205";
+import { SKILL_OFFERS } from "./catalog.js?v=208";
+import { RELICS, COINS, HERO_UNLOCKS } from "./relics.js?v=208";
 
 export const SAVE_KEY = "coinbound-v2";
 const OLD_KEY = "coinbound-v1";

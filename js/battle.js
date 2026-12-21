@@ -3,13 +3,13 @@
 import {
   startBattle, rollFace, commitFlip, availableSkills, cast, endTurn, chooseEnemySkill,
   enemyIntent, statusView, skillRestLabel, endsWithPattern, reflipLast,
-} from "./engine.js?v=205";
-import { portrait, coinUrl } from "./pixels.js?v=205";
-import { backdropUrl, actName } from "./backdrop.js?v=205";
-import { esc, face, skillTags, goldTag, hpBar } from "./parts.js?v=205";
-import { sfx } from "./sound.js?v=205";
-import * as fx from "./fx.js?v=205";
-import { battleSetup, mintGold, goldBoost } from "./run.js?v=205";
+} from "./engine.js?v=208";
+import { portrait, coinUrl } from "./pixels.js?v=208";
+import { backdropUrl, actName } from "./backdrop.js?v=208";
+import { esc, face, skillInner, goldTag, hpBar } from "./parts.js?v=208";
+import { sfx } from "./sound.js?v=208";
+import * as fx from "./fx.js?v=208";
+import { battleSetup, mintGold, goldBoost } from "./run.js?v=208";
 
 let B = null; // { battle, root, ctx, lock, acted }
 
@@ -132,8 +132,7 @@ function skillsHtml(battle) {
       const coins = [...s.pattern].map((f, i) => face(f, i < lit ? "lit" : "")).join("");
       const state = rest ? (s.sealed ? `<em class="rest sealed">sealed</em>` : `<em class="rest">${rest}</em>`) : isReady ? `<em class="go">cast</em>` : "";
       return `<button class="bskill ${isReady ? "ready" : ""} ${rest ? "resting" : ""}" data-act="cast" data-id="${esc(s.id)}" id="sk-${esc(s.id)}" ${isReady ? "" : "aria-disabled=true"}>
-        <span class="pattern">${coins}</span>
-        <span class="sk-body"><span class="sk-name">${esc(s.name)}${s.level > 1 ? `<i class="lv">+${s.level - 1}</i>` : ""}</span><span class="sk-tags">${skillTags(s)}</span></span>
+        ${skillInner(s, { level: s.level || 1, coins: `<span class="pattern">${coins}</span>` })}
         ${state}
       </button>`;
     })

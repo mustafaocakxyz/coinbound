@@ -1,21 +1,21 @@
 /** Coinbound: screens, flow and saving. The fight itself lives in battle.js. */
 
-import { CHARACTERS, getCharacter } from "./characters.js?v=205";
-import { getRelic, getCoin, COINS, HERO_UNLOCKS } from "./relics.js?v=205";
-import { NODE_INFO, openLanes, ROWS, LANES } from "./map.js?v=205";
-import * as R from "./run.js?v=205";
-import * as M from "./meta.js?v=205";
-import { esc, face, pattern, pic, skillCard, relicCard, relicIcon, coinCard, hpBar, goldTag, marksTag, skillTags } from "./parts.js?v=205";
-import { icon } from "./icons.js?v=205";
-import { coinUrl } from "./pixels.js?v=205";
-import { actName } from "./backdrop.js?v=205";
-import { mountBattle, onBattleAct, battleActive, unmountBattle, battleKey } from "./battle.js?v=205";
-import { sfx, setVolume, unlockAudio } from "./sound.js?v=205";
-import * as fx from "./fx.js?v=205";
-import { MAX_SKILL_LEVEL } from "./progress.js?v=205";
-import * as acct from "./account.js?v=205";
-import { BUILDS, buildById, discover, DISCOVERY_MARKS, HYBRID_MARKS, keystoneFor } from "./builds.js?v=205";
-import { SKILL_OFFERS } from "./catalog.js?v=205";
+import { CHARACTERS, getCharacter } from "./characters.js?v=208";
+import { getRelic, getCoin, COINS, HERO_UNLOCKS } from "./relics.js?v=208";
+import { NODE_INFO, openLanes, ROWS, LANES } from "./map.js?v=208";
+import * as R from "./run.js?v=208";
+import * as M from "./meta.js?v=208";
+import { esc, face, pattern, pic, skillCard, relicCard, relicIcon, coinCard, hpBar, goldTag, marksTag, skillTags } from "./parts.js?v=208";
+import { icon } from "./icons.js?v=208";
+import { coinUrl } from "./pixels.js?v=208";
+import { actName } from "./backdrop.js?v=208";
+import { mountBattle, onBattleAct, battleActive, unmountBattle, battleKey } from "./battle.js?v=208";
+import { sfx, setVolume, unlockAudio } from "./sound.js?v=208";
+import * as fx from "./fx.js?v=208";
+import { MAX_SKILL_LEVEL } from "./progress.js?v=208";
+import * as acct from "./account.js?v=208";
+import { BUILDS, buildById, discover, DISCOVERY_MARKS, HYBRID_MARKS, keystoneFor } from "./builds.js?v=208";
+import { SKILL_OFFERS } from "./catalog.js?v=208";
 
 /** A build's name shows only once the player has assembled it. */
 function buildName(id) {
