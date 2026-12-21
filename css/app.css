@@ -167,8 +167,8 @@ button.skill-card:active { transform: scale(.99); }
 .field { width: 100%; padding: 14px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line-2); font-size: 16px; }
 .auth .stack { width: 100%; }
 
-.home { justify-content: space-between; }
-.home-top { display: flex; justify-content: space-between; align-items: center; }
+.home { justify-content: center; gap: 18px; padding-top: calc(64px + var(--safe-t)); }
+.home-top { position: absolute; top: calc(12px + var(--safe-t)); left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: center; }
 .home-heroes { display: flex; justify-content: center; gap: 4px; align-items: flex-end; height: 150px; }
 .home-heroes .pic.md { height: 130px; width: 88px; }
 .home-hero { animation: idle 2.6s ease-in-out infinite; }
@@ -176,7 +176,7 @@ button.skill-card:active { transform: scale(.99); }
 .home-hero:nth-child(3) { animation-delay: -1.2s; }
 .home-hero:nth-child(4) { animation-delay: -1.8s; }
 .home-hero.locked { filter: brightness(.25) saturate(0); }
-.home-actions { margin-top: auto; }
+.home-actions { margin-top: 6px; }
 .home-stats { text-align: center; color: var(--dim); font-size: 13px; }
 .gift { text-align: center; background: rgba(180,140,255,.12); border: 1px solid rgba(180,140,255,.35); padding: 10px; border-radius: 12px; font-size: 14px; }
 @keyframes idle { 50% { transform: translateY(-3px); } }

@@ -2,7 +2,7 @@
  *  a big head, and one bold shape that tells the class apart at a glance.
  */
 
-import { GOLD, INK, IRON, TINTS, WHITE, WOOD, ball, blank, block, outline, plot, rect, tone } from "./creature-art.js?v=210";
+import { GOLD, INK, IRON, TINTS, WHITE, WOOD, ball, blank, block, outline, plot, rect, tone } from "./creature-art.js?v=211";
 
 const SKIN = { h: [255, 234, 212], l: [246, 204, 172], m: [218, 162, 130], d: [168, 112, 92] };
 const STEEL = { h: [246, 250, 254], l: [198, 208, 222], m: [138, 150, 170], d: [80, 90, 112] };

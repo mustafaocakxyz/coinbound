@@ -1,11 +1,11 @@
 // Plays whole runs with a simple bot, to check the balance targets in the game direction doc.
 // node tools/sim.mjs [runs] [fresh|full] [hero]
 
-import { startBattle, rollFace, commitFlip, availableSkills, cast, endTurn, chooseEnemySkill } from "../js/engine.js?v=210";
-import * as R from "../js/run.js?v=210";
-import { openLanes } from "../js/map.js?v=210";
-import { freshProfile } from "../js/meta.js?v=210";
-import { RELICS, COINS, getRelic } from "../js/relics.js?v=210";
+import { startBattle, rollFace, commitFlip, availableSkills, cast, endTurn, chooseEnemySkill } from "../js/engine.js?v=211";
+import * as R from "../js/run.js?v=211";
+import { openLanes } from "../js/map.js?v=211";
+import { freshProfile } from "../js/meta.js?v=211";
+import { RELICS, COINS, getRelic } from "../js/relics.js?v=211";
 
 const N = Number(process.argv[2] || 400);
 const mode = process.argv[3] || "fresh";
