@@ -17,21 +17,21 @@ const R = (o) => ({ classes: null, build: null, mods: {}, boons: [], run: {}, un
 
 export const RELICS = [
   // ---- Starters: one per build. The headline build of each hero is free.
-  R({ id: "bloodRosary", kind: "starter", classes: ["warrior"], build: "paladin", name: "Blood Rosary", icon: "rosary", tint: "#d8434e", text: "Lifesteal heals 2 more. Rewards lean toward lifesteal.", mods: { stealPlus: 2, hitPlus: 1 } }),
-  R({ id: "rustyHook", kind: "starter", classes: ["warrior"], build: "bleeder", name: "Rusty Hook", icon: "hook", tint: "#c0523e", text: "Bleed you apply +2. Rewards lean toward bleed.", mods: { bleedPlus: 2 }, unlock: 30 }),
-  R({ id: "warHorn", kind: "starter", classes: ["warrior"], build: "attacker", name: "War Horn", icon: "horn", tint: "#e0a548", text: "Your attacks +2 damage. Rewards lean toward expose and focus.", mods: { hitPlus: 2 }, unlock: 45 }),
-  R({ id: "barbedPauldron", kind: "starter", classes: ["warrior"], build: "offtank", name: "Barbed Pauldron", icon: "shield", tint: "#8fa0b8", text: "Armor you gain +2, thorns +1. Rewards lean toward armor and thorns.", mods: { armorPlus: 2, thornsPlus: 1 }, unlock: 45 }),
+  R({ id: "bloodRosary", kind: "starter", classes: ["warrior"], build: "paladin", name: "Blood Rosary", icon: "rosary", tint: "#d8434e", text: "Lifesteal heals 2 more.", mods: { stealPlus: 2, hitPlus: 1 } }),
+  R({ id: "rustyHook", kind: "starter", classes: ["warrior"], build: "bleeder", name: "Rusty Hook", icon: "hook", tint: "#c0523e", text: "Bleed you apply +2.", mods: { bleedPlus: 2 }, unlock: 30 }),
+  R({ id: "warHorn", kind: "starter", classes: ["warrior"], build: "attacker", name: "War Horn", icon: "horn", tint: "#e0a548", text: "Your attacks +2 damage.", mods: { hitPlus: 2 }, unlock: 45 }),
+  R({ id: "barbedPauldron", kind: "starter", classes: ["warrior"], build: "offtank", name: "Barbed Pauldron", icon: "shield", tint: "#8fa0b8", text: "Armor you gain +2, thorns +1.", mods: { armorPlus: 2, thornsPlus: 1 }, unlock: 45 }),
 
-  R({ id: "emberShard", kind: "starter", classes: ["mage"], build: "fire", name: "Ember Shard", icon: "gem", tint: "#f2803a", text: "Burn you apply +1. Rewards lean toward burn.", mods: { burnPlus: 1 } }),
-  R({ id: "mossCharm", kind: "starter", classes: ["mage"], build: "mender", name: "Moss Charm", icon: "leaf", tint: "#6cc46a", text: "Regen +2, heals +2. Rewards lean toward healing.", mods: { regenPlus: 2, healPlus: 2 }, unlock: 35 }),
+  R({ id: "emberShard", kind: "starter", classes: ["mage"], build: "fire", name: "Ember Shard", icon: "gem", tint: "#f2803a", text: "Burn you apply +1.", mods: { burnPlus: 1 } }),
+  R({ id: "mossCharm", kind: "starter", classes: ["mage"], build: "mender", name: "Moss Charm", icon: "leaf", tint: "#6cc46a", text: "Regen +2, heals +2.", mods: { regenPlus: 2, healPlus: 2 }, unlock: 35 }),
 
-  R({ id: "thornBrooch", kind: "starter", classes: ["tank"], build: "reflect", name: "Thorn Brooch", icon: "thorn", tint: "#7fbf6a", text: "Thorns you gain +2. Rewards lean toward thorns.", mods: { thornsPlus: 2 } }),
-  R({ id: "ironRivets", kind: "starter", classes: ["tank"], build: "untouchable", name: "Iron Rivets", icon: "shield", tint: "#9aa6b8", text: "Armor you gain +3. Rewards lean toward armor.", mods: { armorPlus: 3 }, unlock: 35 }),
-  R({ id: "herbSash", kind: "starter", classes: ["tank"], build: "sustain", name: "Herb Sash", icon: "leaf", tint: "#8cc46a", text: "Your heals +3. Rewards lean toward healing.", mods: { healPlus: 3 }, unlock: 40 }),
-  R({ id: "toadGland", kind: "starter", classes: ["tank"], build: "slowkill", name: "Toad Gland", icon: "vial", tint: "#86c23a", text: "Poison you apply +1. Rewards lean toward poison.", mods: { poisonPlus: 1 }, unlock: 40 }),
+  R({ id: "thornBrooch", kind: "starter", classes: ["tank"], build: "reflect", name: "Thorn Brooch", icon: "thorn", tint: "#7fbf6a", text: "Thorns you gain +2.", mods: { thornsPlus: 2 } }),
+  R({ id: "ironRivets", kind: "starter", classes: ["tank"], build: "untouchable", name: "Iron Rivets", icon: "shield", tint: "#9aa6b8", text: "Armor you gain +3.", mods: { armorPlus: 3 }, unlock: 35 }),
+  R({ id: "herbSash", kind: "starter", classes: ["tank"], build: "sustain", name: "Herb Sash", icon: "leaf", tint: "#8cc46a", text: "Your heals +3.", mods: { healPlus: 3 }, unlock: 40 }),
+  R({ id: "toadGland", kind: "starter", classes: ["tank"], build: "slowkill", name: "Toad Gland", icon: "vial", tint: "#86c23a", text: "Poison you apply +1.", mods: { poisonPlus: 1 }, unlock: 40 }),
 
-  R({ id: "hawkFeather", kind: "starter", classes: ["archer"], build: "marksman", name: "Hawk Feather", icon: "feather", tint: "#e6c36a", text: "Your attacks +2 damage. Rewards lean toward expose and focus.", mods: { hitPlus: 2 } }),
-  R({ id: "viperTooth", kind: "starter", classes: ["archer"], build: "venom", name: "Viper Tooth", icon: "fang", tint: "#7ccf54", text: "Poison you apply +1. Rewards lean toward poison.", mods: { poisonPlus: 1 }, unlock: 35 }),
+  R({ id: "hawkFeather", kind: "starter", classes: ["archer"], build: "marksman", name: "Hawk Feather", icon: "feather", tint: "#e6c36a", text: "Your attacks +2 damage.", mods: { hitPlus: 2 } }),
+  R({ id: "viperTooth", kind: "starter", classes: ["archer"], build: "venom", name: "Viper Tooth", icon: "fang", tint: "#7ccf54", text: "Poison you apply +1.", mods: { poisonPlus: 1 }, unlock: 35 }),
 
   // General starters fill the choice when a hero has fewer than three of its own.
   R({ id: "luckyPenny", kind: "starter", name: "Lucky Penny", icon: "coin", tint: "#f0c14b", text: "Start with 25 gold. Gold from fights +10%.", run: { gold: 25, goldPct: 10 } }),

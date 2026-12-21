@@ -1,9 +1,9 @@
 /** Small shared pieces of markup: coins, skills, relics, bars. */
 
-import { coinUrl, portrait } from "./pixels.js?v=208";
-import { icon } from "./icons.js?v=208";
-import { getRelic, getCoin } from "./relics.js?v=208";
-import { EFFECTS } from "./effects.js?v=208";
+import { coinUrl, portrait } from "./pixels.js?v=210";
+import { icon } from "./icons.js?v=210";
+import { getRelic, getCoin } from "./relics.js?v=210";
+import { EFFECTS } from "./effects.js?v=210";
 
 export function esc(text) {
   return String(text ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -94,12 +94,12 @@ export function relicIcon(id, cls = "") {
 export function relicCard(id, { act = "", data = "", extra = "", cls = "" } = {}) {
   const r = getRelic(id);
   if (!r) return "";
-  const kind = r.kind === "keystone" ? "Keystone" : r.kind === "rare" ? "Rare" : r.kind === "starter" ? "Starter" : "Common";
+  const kind = r.kind === "rare" ? "Rare" : r.kind === "common" ? "Common" : "";
   const tag = act ? `button data-act="${act}" ${data}` : "div";
   const end = act ? "button" : "div";
   return `<${tag} class="relic-card ${r.kind} ${cls}">
     ${relicIcon(id)}
-    <span class="rc-body"><span class="rc-name">${esc(r.name)} <small>${kind}</small></span><span class="rc-text">${esc(r.text)}</span></span>
+    <span class="rc-body"><span class="rc-name">${esc(r.name)}${kind ? ` <small>${kind}</small>` : ""}</span><span class="rc-text">${esc(r.text)}</span></span>
     ${extra}
   </${end}>`;
 }

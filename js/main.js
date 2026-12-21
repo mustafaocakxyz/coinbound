@@ -1,3 +1,3 @@
-import { boot } from "./app.js?v=208";
+import { boot } from "./app.js?v=210";
 
 boot();

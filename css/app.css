@@ -412,3 +412,4 @@ button.skill-card:active { transform: scale(.99); }
 .btn-buy .marks { font-size: 13px; }
 .btn-buy .marks .ico { width: 14px; height: 14px; }
 .skill-card { padding: 9px 10px; gap: 8px; }
+.starters .relic-card.starter { flex-direction: row; align-items: center; padding: 14px 12px; }

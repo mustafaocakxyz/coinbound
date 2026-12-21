@@ -3,13 +3,13 @@
 import {
   startBattle, rollFace, commitFlip, availableSkills, cast, endTurn, chooseEnemySkill,
   enemyIntent, statusView, skillRestLabel, endsWithPattern, reflipLast,
-} from "./engine.js?v=208";
-import { portrait, coinUrl } from "./pixels.js?v=208";
-import { backdropUrl, actName } from "./backdrop.js?v=208";
-import { esc, face, skillInner, goldTag, hpBar } from "./parts.js?v=208";
-import { sfx } from "./sound.js?v=208";
-import * as fx from "./fx.js?v=208";
-import { battleSetup, mintGold, goldBoost } from "./run.js?v=208";
+} from "./engine.js?v=210";
+import { portrait, coinUrl } from "./pixels.js?v=210";
+import { backdropUrl, actName } from "./backdrop.js?v=210";
+import { esc, face, skillInner, goldTag, hpBar } from "./parts.js?v=210";
+import { sfx } from "./sound.js?v=210";
+import * as fx from "./fx.js?v=210";
+import { battleSetup, mintGold, goldBoost } from "./run.js?v=210";
 
 let B = null; // { battle, root, ctx, lock, acted }
 

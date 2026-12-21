@@ -1,21 +1,21 @@
 /** Coinbound: screens, flow and saving. The fight itself lives in battle.js. */
 
-import { CHARACTERS, getCharacter } from "./characters.js?v=208";
-import { getRelic, getCoin, COINS, HERO_UNLOCKS } from "./relics.js?v=208";
-import { NODE_INFO, openLanes, ROWS, LANES } from "./map.js?v=208";
-import * as R from "./run.js?v=208";
-import * as M from "./meta.js?v=208";
-import { esc, face, pattern, pic, skillCard, relicCard, relicIcon, coinCard, hpBar, goldTag, marksTag, skillTags } from "./parts.js?v=208";
-import { icon } from "./icons.js?v=208";
-import { coinUrl } from "./pixels.js?v=208";
-import { actName } from "./backdrop.js?v=208";
-import { mountBattle, onBattleAct, battleActive, unmountBattle, battleKey } from "./battle.js?v=208";
-import { sfx, setVolume, unlockAudio } from "./sound.js?v=208";
-import * as fx from "./fx.js?v=208";
-import { MAX_SKILL_LEVEL } from "./progress.js?v=208";
-import * as acct from "./account.js?v=208";
-import { BUILDS, buildById, discover, DISCOVERY_MARKS, HYBRID_MARKS, keystoneFor } from "./builds.js?v=208";
-import { SKILL_OFFERS } from "./catalog.js?v=208";
+import { CHARACTERS, getCharacter } from "./characters.js?v=210";
+import { getRelic, getCoin, COINS, HERO_UNLOCKS } from "./relics.js?v=210";
+import { NODE_INFO, openLanes, ROWS, LANES } from "./map.js?v=210";
+import * as R from "./run.js?v=210";
+import * as M from "./meta.js?v=210";
+import { esc, face, pattern, pic, skillCard, relicCard, relicIcon, coinCard, hpBar, goldTag, marksTag, skillTags } from "./parts.js?v=210";
+import { icon } from "./icons.js?v=210";
+import { coinUrl } from "./pixels.js?v=210";
+import { actName } from "./backdrop.js?v=210";
+import { mountBattle, onBattleAct, battleActive, unmountBattle, battleKey } from "./battle.js?v=210";
+import { sfx, setVolume, unlockAudio } from "./sound.js?v=210";
+import * as fx from "./fx.js?v=210";
+import { MAX_SKILL_LEVEL } from "./progress.js?v=210";
+import * as acct from "./account.js?v=210";
+import { BUILDS, buildById, discover, DISCOVERY_MARKS, HYBRID_MARKS, keystoneFor } from "./builds.js?v=210";
+import { SKILL_OFFERS } from "./catalog.js?v=210";
 
 /** A build's name shows only once the player has assembled it. */
 function buildName(id) {
@@ -275,15 +275,12 @@ function screenStarter() {
       const relic = getRelic(id);
       const named = relic.build && buildName(relic.build);
       const build = named ? `<span class="tag build">${esc(named)}</span>` : "";
-      return `<button class="starter ${S.t.pick === id ? "on" : ""}" data-act="starter-pick" data-id="${id}">
-        ${relicCard(id)}
-        ${build}
-      </button>`;
+      return relicCard(id, { act: "starter-pick", data: `data-id="${id}"`, cls: `starter ${S.t.pick === id ? "on" : ""}`, extra: build });
     })
     .join("");
   return `<div class="screen pick">
-    <div class="pick-head"><button class="btn btn-ghost" data-act="new-run">Back</button><p class="kicker">Steer your build</p><span></span></div>
-    <p class="center muted">Pick a starting relic. It nudges which rewards your run offers.</p>
+    <div class="pick-head"><button class="btn btn-ghost" data-act="new-run">Back</button><p class="kicker">Starting relic</p><span></span></div>
+    <p class="center muted">Pick one to carry into the run.</p>
     <div class="starters">${cards}</div>
     <div class="pick-foot"><button class="btn btn-gold btn-block" data-act="starter-ok" ${S.t.pick ? "" : "disabled"}>Next</button></div>
   </div>`;
@@ -596,7 +593,7 @@ function screenUnlocks() {
             const r = row.relic;
             const named = r.build && buildName(r.build);
             const tag = named ? `<span class="tag build">${esc(named)}</span>` : "";
-main = `${relicIcon(r.id)}<span class="rc-body"><span class="rc-name">${esc(r.name)} <small>${r.kind}</small> ${tag}</span><span class="rc-text">${esc(r.text)}</span></span>`;
+main = `${relicIcon(r.id)}<span class="rc-body"><span class="rc-name">${esc(r.name)}${["rare", "common"].includes(r.kind) ? ` <small>${r.kind}</small>` : ""} ${tag}</span><span class="rc-text">${esc(r.text)}</span></span>`;
           }
           const btn = row.owned ? `<span class="owned-badge">Owned</span>` : `<button class="btn btn-buy" data-act="unlock" data-kind="${row.kind}" data-id="${row.id}" data-cost="${row.cost}" ${p.marks < row.cost ? "disabled" : ""}>${marksTag(row.cost)}</button>`;
           return `<div class="relic-card ul ${row.owned ? "owned" : ""}">${main}${btn}</div>`;
