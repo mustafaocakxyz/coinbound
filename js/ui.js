@@ -1629,7 +1629,7 @@ function dressPlayer(def) {
 
 function intentHtml(battle) {
   const plan = enemyIntent(battle);
-  if (!plan) return "";
+  if (!plan) return `<div class="intent" aria-hidden="true"></div>`;
   const effects = skillEffects(plan.skill);
   const pills = (kinds) =>
     effects

@@ -1003,10 +1003,14 @@ h2 { font-size: 18px; line-height: 1.25; }
   text-shadow: 0 2px 0 #05060a;
   font-variant-numeric: tabular-nums;
 }
+.enemy-stage .intent { grid-row: 1; }
+.enemy-stage .boss-wrap { grid-row: 2; align-self: stretch; }
+.enemy-stage .boss-meta { grid-row: 3; }
 .boss-wrap {
   position: relative;
   display: block;
   overflow: hidden;
+  min-height: 0;
 }
 .portrait.boss {
   position: absolute;
