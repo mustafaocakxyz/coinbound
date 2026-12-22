@@ -1,3 +1,12 @@
+/* Fonts ship with the game so it works offline. Both are under the SIL Open Font License. */
+@font-face { font-family: "Silkscreen"; font-style: normal; font-weight: 400; font-display: swap; src: url("../fonts/silkscreen-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Silkscreen"; font-style: normal; font-weight: 700; font-display: swap; src: url("../fonts/silkscreen-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Outfit"; font-style: normal; font-weight: 400; font-display: swap; src: url("../fonts/outfit-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Outfit"; font-style: normal; font-weight: 500; font-display: swap; src: url("../fonts/outfit-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Outfit"; font-style: normal; font-weight: 600; font-display: swap; src: url("../fonts/outfit-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Outfit"; font-style: normal; font-weight: 700; font-display: swap; src: url("../fonts/outfit-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Outfit"; font-style: normal; font-weight: 800; font-display: swap; src: url("../fonts/outfit-latin-800-normal.woff2") format("woff2"); }
+
 :root {
   --ink: #0c1018;
   --ink-2: #131a26;
@@ -16,8 +25,8 @@
   --line: rgba(244, 239, 230, 0.1);
   --line-2: rgba(244, 239, 230, 0.18);
   --r: 14px;
-  --safe-t: env(safe-area-inset-top, 0px);
-  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-t: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --safe-b: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
   color-scheme: dark;
   font-family: "Outfit", "Avenir Next", "Segoe UI", system-ui, sans-serif;
 }
@@ -390,7 +399,7 @@ button.skill-card:active { transform: scale(.99); }
 .book-card { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 12px; background: linear-gradient(135deg, rgba(240,193,75,.1), var(--panel) 60%); border: 1px solid rgba(240,193,75,.4); }
 .book-card.hidden { background: var(--panel); border: 1px dashed var(--line-2); opacity: .7; }
 .book-q { flex: none; width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; font-family: "Silkscreen", monospace; font-size: 22px; color: var(--dim); border: 1px dashed var(--line-2); }
-#toasts { position: fixed; left: 50%; top: calc(16px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); width: min(400px, calc(100% - 24px)); z-index: 100; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+#toasts { position: fixed; left: 50%; top: calc(16px + var(--safe-t)); transform: translateX(-50%); width: min(400px, calc(100% - 24px)); z-index: 100; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
 .toast { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; padding: 14px 16px; border-radius: 16px; background: linear-gradient(180deg, #2a2210, #171208); border: 1px solid var(--gold); box-shadow: 0 0 30px rgba(240,193,75,.35), 0 18px 40px rgba(0,0,0,.5); transition: opacity .35s, transform .35s; }
 .toast small { text-transform: uppercase; letter-spacing: .14em; color: var(--gold); font-weight: 800; font-size: 11px; }
 .toast b { font-family: "Silkscreen", monospace; font-size: 24px; color: #ffe7a8; }
@@ -413,3 +422,7 @@ button.skill-card:active { transform: scale(.99); }
 .btn-buy .marks .ico { width: 14px; height: 14px; }
 .skill-card { padding: 9px 10px; gap: 8px; }
 .starters .relic-card.starter { flex-direction: row; align-items: center; padding: 14px 12px; }
+
+/* In the phone app the game fills the screen edge to edge. */
+.app body { background: var(--ink); }
+.app #app { width: 100%; height: 100dvh; border-radius: 0; box-shadow: none; }

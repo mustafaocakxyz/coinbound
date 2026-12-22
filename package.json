@@ -1,0 +1,27 @@
+{
+  "name": "coinbound",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A roguelite of coin flips and builds.",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build-web.mjs",
+    "sync": "node scripts/build-web.mjs && npx cap sync",
+    "sim": "node tools/sim.mjs",
+    "bump": "node tools/bump.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.7.1",
+    "@capacitor/app": "8.1.3",
+    "@capacitor/core": "8.7.1",
+    "@capacitor/haptics": "8.0.3",
+    "@capacitor/ios": "8.7.1",
+    "@capacitor/preferences": "8.0.2",
+    "@capacitor/splash-screen": "8.0.3",
+    "@capacitor/status-bar": "8.0.5"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "4.0.0",
+    "@capacitor/cli": "8.7.1"
+  }
+}

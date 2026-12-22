@@ -1,0 +1,26 @@
+{
+  "appId": "xyz.mustafaocak.coinbound",
+  "appName": "Coinbound",
+  "webDir": "www",
+  "backgroundColor": "#0c1018",
+  "plugins": {
+    "SplashScreen": {
+      "launchAutoHide": false,
+      "launchShowDuration": 3000,
+      "backgroundColor": "#0c1018",
+      "showSpinner": false
+    },
+    "StatusBar": {
+      "style": "DARK",
+      "backgroundColor": "#0c1018",
+      "overlaysWebView": true
+    }
+  },
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#0c1018"
+  },
+  "android": {
+    "backgroundColor": "#0c1018"
+  }
+}

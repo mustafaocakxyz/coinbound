@@ -1,6 +1,6 @@
 /** Purse coins and per-fighter skill levels. Level 1 is the printed skill. */
 
-import { price } from "./prices.js?v=217";
+import { price } from "./prices.js?v=218";
 
 export const MAX_SKILL_LEVEL = 5;
 

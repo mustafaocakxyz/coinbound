@@ -3,13 +3,14 @@
 import {
   startBattle, rollFace, commitFlip, availableSkills, cast, endTurn, chooseEnemySkill,
   enemyIntent, statusView, skillRestLabel, endsWithPattern, reflipLast,
-} from "./engine.js?v=217";
-import { portrait, coinUrl } from "./pixels.js?v=217";
-import { backdropUrl, actName } from "./backdrop.js?v=217";
-import { esc, face, skillInner, goldTag, hpBar } from "./parts.js?v=217";
-import { sfx, setMusic } from "./sound.js?v=217";
-import * as fx from "./fx.js?v=217";
-import { battleSetup, mintGold, goldBoost } from "./run.js?v=217";
+} from "./engine.js?v=218";
+import { portrait, coinUrl } from "./pixels.js?v=218";
+import { backdropUrl, actName } from "./backdrop.js?v=218";
+import { esc, face, skillInner, goldTag, hpBar } from "./parts.js?v=218";
+import { sfx, setMusic } from "./sound.js?v=218";
+import { buzz } from "./native.js?v=218";
+import * as fx from "./fx.js?v=218";
+import { battleSetup, mintGold, goldBoost } from "./run.js?v=218";
 
 let B = null; // { battle, root, ctx, lock, acted }
 
@@ -203,6 +204,7 @@ async function show(events = [], { quiet = false } = {}) {
         if (ev.blocked > 0) fx.float(layer, at.x + 34, at.y, `${ev.blocked} blocked`, "blocked");
         fx.hurt(el, ev.big);
         if (ev.target === "player") fx.flash($("you-flash"), "rgba(225,60,60,.5)");
+        if (ev.amount > 0) buzz(ev.big ? "heavy" : ev.target === "player" ? "medium" : "light");
         if (ev.big) big = true;
       }
       if (ev.target === "enemy") B.ctx.run.stats.bestHit = Math.max(B.ctx.run.stats.bestHit || 0, ev.amount);
@@ -256,6 +258,7 @@ async function doFlip() {
   await fx.spinCoin($("coin"), $("coin-face"), coinUrl("H"), coinUrl("T"), coinUrl(f));
   if (!B) return;
   sfx.land(f);
+  buzz("light");
   commitFlip(b, f);
   B.acted = true;
   B.lock = false;
@@ -369,10 +372,13 @@ async function checkOver() {
     const at = center($("foe"));
     fx.particles($("fx"), at.x, at.y, "gold");
     fx.particles($("fx"), at.x, at.y, "hit");
+    buzz("heavy");
     await fx.die($("foe"));
     sfx.win();
+    buzz("win");
   } else {
     sfx.lose();
+    buzz("lose");
     await fx.die($("you-pic"));
   }
   setMusic("calm");

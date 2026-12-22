@@ -62,6 +62,14 @@ export function setVolume(next) {
   if (vol.music === 0) stopMusic();
 }
 
+export function suspendAudio() {
+  if (ctx && ctx.state === "running") ctx.suspend();
+}
+
+export function resumeAudio() {
+  if (ctx && ctx.state === "suspended") ctx.resume();
+}
+
 export function unlockAudio() {
   init();
   if (vol.music > 0) startMusic();

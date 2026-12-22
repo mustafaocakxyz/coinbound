@@ -1,21 +1,22 @@
 /** Coinbound: screens, flow and saving. The fight itself lives in battle.js. */
 
-import { CHARACTERS, getCharacter } from "./characters.js?v=217";
-import { getRelic, getCoin, COINS, HERO_UNLOCKS } from "./relics.js?v=217";
-import { NODE_INFO, openLanes, ROWS, LANES } from "./map.js?v=217";
-import * as R from "./run.js?v=217";
-import * as M from "./meta.js?v=217";
-import { esc, face, pattern, pic, skillCard, relicCard, relicIcon, coinCard, hpBar, goldTag, marksTag, skillTags } from "./parts.js?v=217";
-import { icon } from "./icons.js?v=217";
-import { coinUrl } from "./pixels.js?v=217";
-import { actName } from "./backdrop.js?v=217";
-import { mountBattle, onBattleAct, battleActive, unmountBattle, battleKey } from "./battle.js?v=217";
-import { sfx, setVolume, unlockAudio, setMusic } from "./sound.js?v=217";
-import * as fx from "./fx.js?v=217";
-import { MAX_SKILL_LEVEL } from "./progress.js?v=217";
-import * as acct from "./account.js?v=217";
-import { BUILDS, buildById, discover, DISCOVERY_MARKS, HYBRID_MARKS, keystoneFor } from "./builds.js?v=217";
-import { SKILL_OFFERS } from "./catalog.js?v=217";
+import { CHARACTERS, getCharacter } from "./characters.js?v=218";
+import { getRelic, getCoin, COINS, HERO_UNLOCKS } from "./relics.js?v=218";
+import { NODE_INFO, openLanes, ROWS, LANES } from "./map.js?v=218";
+import * as R from "./run.js?v=218";
+import * as M from "./meta.js?v=218";
+import { esc, face, pattern, pic, skillCard, relicCard, relicIcon, coinCard, hpBar, goldTag, marksTag, skillTags } from "./parts.js?v=218";
+import { icon } from "./icons.js?v=218";
+import { coinUrl } from "./pixels.js?v=218";
+import { actName } from "./backdrop.js?v=218";
+import { mountBattle, onBattleAct, battleActive, unmountBattle, battleKey } from "./battle.js?v=218";
+import { sfx, setVolume, unlockAudio, setMusic, suspendAudio, resumeAudio } from "./sound.js?v=218";
+import * as fx from "./fx.js?v=218";
+import { MAX_SKILL_LEVEL } from "./progress.js?v=218";
+import * as acct from "./account.js?v=218";
+import { isApp, readSaved, writeSaved, hideSplash, onBack, onPause } from "./native.js?v=218";
+import { BUILDS, buildById, discover, DISCOVERY_MARKS, HYBRID_MARKS, keystoneFor } from "./builds.js?v=218";
+import { SKILL_OFFERS } from "./catalog.js?v=218";
 
 /** A build's name shows only once the player has assembled it. */
 function buildName(id) {
@@ -41,6 +42,7 @@ let pushTimer = null;
 function save() {
   if (S.profile.run) checkBuilds();
   M.storeProfile(S.profile);
+  writeSaved(M.SAVE_KEY, JSON.stringify(S.profile));
   if (S.user) {
     clearTimeout(pushTimer);
     pushTimer = setTimeout(() => acct.pushSave(S.profile, S.profile.savedAt).catch(() => {}), 2500);
@@ -48,6 +50,7 @@ function save() {
 }
 
 async function settleAccount() {
+  if (isApp()) return;
   try {
     S.user = await acct.sessionUser();
   } catch {
@@ -684,8 +687,8 @@ function menuSheet() {
   return `<h3>Settings</h3>
     <label class="slider">Sound effects<input type="range" min="0" max="1" step="0.05" value="${set.sfx}" data-set="sfx"></label>
     <label class="slider">Music<input type="range" min="0" max="1" step="0.05" value="${set.music}" data-set="music"></label>
-    <h3>Account</h3><p class="small muted">${who}</p>
-    ${S.user && !S.user.is_anonymous ? `<button class="btn btn-block" data-act="sign-out">Sign out</button>` : `<button class="btn btn-block" data-act="auth">Sign in to keep progress on every device</button>`}
+    ${isApp() ? `<p class="small muted">Progress is saved on this phone.</p>` : `<h3>Account</h3><p class="small muted">${who}</p>
+    ${S.user && !S.user.is_anonymous ? `<button class="btn btn-block" data-act="sign-out">Sign out</button>` : `<button class="btn btn-block" data-act="auth">Sign in to keep progress on every device</button>`}`}
     ${run() ? `<h3>Run</h3><button class="btn btn-danger btn-block" data-act="abandon">${S.t.abandon ? "Tap again to give up the run" : "Give up this run"}</button>` : ""}`;
 }
 
@@ -1024,7 +1027,45 @@ function onInput(ev) {
   save();
 }
 
-export function boot() {
+/** Android's back button. Returns false when the app should close. */
+function goBack() {
+  if (S.sheet) {
+    S.sheet = null;
+    renderSheet();
+    return true;
+  }
+  if (battleActive()) {
+    showSheet(menuSheet());
+    return true;
+  }
+  if (S.screen === "home") return false;
+  if (S.screen === "run" || S.screen === "end") {
+    go("home");
+    return true;
+  }
+  if (S.screen === "starter") return go("heroes", { i: S.t.i || 0 }), true;
+  if (S.screen === "coin") return go("starter", S.t), true;
+  go("home");
+  return true;
+}
+
+export async function boot() {
+  if (isApp()) {
+    const saved = await readSaved(M.SAVE_KEY);
+    if (saved) {
+      try {
+        localStorage.setItem(M.SAVE_KEY, saved);
+      } catch {
+        /* the profile is read from the phone's storage next launch too */
+      }
+      S.profile = M.loadProfile();
+    }
+    S.profile.authSeen = true;
+    document.documentElement.classList.add("app");
+    onBack(goBack);
+  }
+  onPause((away) => (away ? suspendAudio() : resumeAudio()));
+
   const root = app();
   root.addEventListener("click", onClick);
   root.addEventListener("input", onInput);
@@ -1038,6 +1079,7 @@ export function boot() {
   setVolume(S.profile.settings);
   S.screen = S.profile.authSeen ? "home" : "auth";
   render();
+  hideSplash();
   settleAccount().then(() => {
     if (S.user && S.screen === "auth") {
       S.profile.authSeen = true;
