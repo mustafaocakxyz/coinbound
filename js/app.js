@@ -1,22 +1,22 @@
 /** Coinbound: screens, flow and saving. The fight itself lives in battle.js. */
 
-import { CHARACTERS, getCharacter } from "./characters.js?v=737633";
-import { getRelic, getCoin, COINS, HERO_UNLOCKS } from "./relics.js?v=737633";
-import { NODE_INFO, openLanes, ROWS, LANES } from "./map.js?v=737633";
-import * as R from "./run.js?v=737633";
-import * as M from "./meta.js?v=737633";
-import { esc, face, pattern, pic, skillCard, relicCard, relicIcon, coinCard, hpBar, goldTag, marksTag, skillTags } from "./parts.js?v=737633";
-import { icon } from "./icons.js?v=737633";
-import { coinUrl } from "./pixels.js?v=737633";
-import { actName } from "./backdrop.js?v=737633";
-import { mountBattle, onBattleAct, battleActive, unmountBattle, battleKey } from "./battle.js?v=737633";
-import { sfx, setVolume, unlockAudio, setMusic, suspendAudio, resumeAudio } from "./sound.js?v=737633";
-import * as fx from "./fx.js?v=737633";
-import { MAX_SKILL_LEVEL } from "./progress.js?v=737633";
-import * as acct from "./account.js?v=737633";
-import { isApp, readSaved, writeSaved, hideSplash, onBack, onPause } from "./native.js?v=737633";
-import { BUILDS, buildById, discover, DISCOVERY_MARKS, HYBRID_MARKS, keystoneFor } from "./builds.js?v=737633";
-import { SKILL_OFFERS } from "./catalog.js?v=737633";
+import { CHARACTERS, getCharacter } from "./characters.js?v=461479";
+import { getRelic, getCoin, COINS, HERO_UNLOCKS } from "./relics.js?v=461479";
+import { NODE_INFO, openLanes, ROWS, LANES } from "./map.js?v=461479";
+import * as R from "./run.js?v=461479";
+import * as M from "./meta.js?v=461479";
+import { esc, face, pattern, pic, skillCard, relicCard, relicIcon, coinCard, hpBar, goldTag, marksTag, skillTags } from "./parts.js?v=461479";
+import { icon } from "./icons.js?v=461479";
+import { coinUrl } from "./pixels.js?v=461479";
+import { actName } from "./backdrop.js?v=461479";
+import { mountBattle, onBattleAct, battleActive, unmountBattle, battleKey } from "./battle.js?v=461479";
+import { sfx, setVolume, unlockAudio, setMusic, suspendAudio, resumeAudio } from "./sound.js?v=461479";
+import * as fx from "./fx.js?v=461479";
+import { MAX_SKILL_LEVEL } from "./progress.js?v=461479";
+import * as acct from "./account.js?v=461479";
+import { isApp, readSaved, writeSaved, hideSplash, onBack, onPause } from "./native.js?v=461479";
+import { BUILDS, buildById, discover, DISCOVERY_MARKS, HYBRID_MARKS, keystoneFor } from "./builds.js?v=461479";
+import { SKILL_OFFERS } from "./catalog.js?v=461479";
 
 /** A build's name shows only once the player has assembled it. */
 function buildName(id) {
@@ -493,8 +493,8 @@ function screenChallenge() {
     ${stopHead("boss", "Before you go in: choose the fight.")}
     <p class="center">Face the keeper as it is, or take on a fiercer one. A challenged keeper has <b>+${Math.round((R.CHALLENGE.hp - 1) * 100)}% health</b> and hits <b>${Math.round((R.CHALLENGE.hit - 1) * 100)}% harder</b>. Beat it for <b>+${bonus} gold</b>.</p>
     <div class="stack">
-      <button class="btn btn-block" data-act="challenge" data-on="0">Face the keeper</button>
-      <button class="btn btn-block btn-gold" data-act="challenge" data-on="1">Challenge it <small>+${bonus} gold</small></button>
+      <button class="btn btn-block btn-gold" data-act="challenge" data-on="0">Face the keeper</button>
+      <button class="btn btn-block btn-fierce" data-act="challenge" data-on="1">Challenge it <small>+${bonus} gold</small></button>
     </div>
   </div></div>`;
 }

@@ -84,6 +84,8 @@ small { font-size: 0.78em; }
 .btn-gold { background: linear-gradient(180deg, #ffd873, #e3a737); color: #2a1a06; border-color: #ffe7a8; box-shadow: 0 4px 0 #8a5a18, 0 10px 24px rgba(240, 193, 75, .25); }
 .btn-gold small { color: #5a3a10; }
 .btn-ghost { background: transparent; border-color: var(--line); }
+.btn-fierce { background: linear-gradient(180deg, #e8644f, #b8322a); color: #fff1ec; border-color: #ff9c8a; box-shadow: 0 4px 0 #6e1a14, 0 10px 24px rgba(230, 90, 75, .28); }
+.btn-fierce small { color: #ffd2c8; }
 .btn-danger { background: rgba(230, 90, 75, .14); border-color: rgba(230, 90, 75, .5); color: #ffb3a8; }
 .btn .ico { width: 20px; height: 20px; }
 .btn:not(.btn-gold) { flex-direction: row; flex-wrap: wrap; }

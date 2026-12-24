@@ -1,11 +1,11 @@
 /** A run: one hero, three acts, gold that may become marks. Plain data in, plain data out, so it saves. */
 
-import { getCharacter } from "./characters.js?v=737633";
-import { SKILL_OFFERS } from "./catalog.js?v=737633";
-import { getFoe, creaturesAt, scaleFoe, FOES } from "./foes.js?v=737633";
-import { scaleSkill, MAX_SKILL_LEVEL } from "./progress.js?v=737633";
-import { RELICS, getRelic, relicFits, relicTotals, COINS, getCoin } from "./relics.js?v=737633";
-import { makeAct, openLanes, ROWS } from "./map.js?v=737633";
+import { getCharacter } from "./characters.js?v=461479";
+import { SKILL_OFFERS } from "./catalog.js?v=461479";
+import { getFoe, creaturesAt, scaleFoe, FOES } from "./foes.js?v=461479";
+import { scaleSkill, MAX_SKILL_LEVEL } from "./progress.js?v=461479";
+import { RELICS, getRelic, relicFits, relicTotals, COINS, getCoin } from "./relics.js?v=461479";
+import { makeAct, openLanes, ROWS } from "./map.js?v=461479";
 
 export const DECK_MAX = 6;
 export const ACTS = 3;
