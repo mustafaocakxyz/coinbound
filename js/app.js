@@ -1,22 +1,22 @@
 /** Coinbound: screens, flow and saving. The fight itself lives in battle.js. */
 
-import { CHARACTERS, getCharacter } from "./characters.js?v=218";
-import { getRelic, getCoin, COINS, HERO_UNLOCKS } from "./relics.js?v=218";
-import { NODE_INFO, openLanes, ROWS, LANES } from "./map.js?v=218";
-import * as R from "./run.js?v=218";
-import * as M from "./meta.js?v=218";
-import { esc, face, pattern, pic, skillCard, relicCard, relicIcon, coinCard, hpBar, goldTag, marksTag, skillTags } from "./parts.js?v=218";
-import { icon } from "./icons.js?v=218";
-import { coinUrl } from "./pixels.js?v=218";
-import { actName } from "./backdrop.js?v=218";
-import { mountBattle, onBattleAct, battleActive, unmountBattle, battleKey } from "./battle.js?v=218";
-import { sfx, setVolume, unlockAudio, setMusic, suspendAudio, resumeAudio } from "./sound.js?v=218";
-import * as fx from "./fx.js?v=218";
-import { MAX_SKILL_LEVEL } from "./progress.js?v=218";
-import * as acct from "./account.js?v=218";
-import { isApp, readSaved, writeSaved, hideSplash, onBack, onPause } from "./native.js?v=218";
-import { BUILDS, buildById, discover, DISCOVERY_MARKS, HYBRID_MARKS, keystoneFor } from "./builds.js?v=218";
-import { SKILL_OFFERS } from "./catalog.js?v=218";
+import { CHARACTERS, getCharacter } from "./characters.js?v=737633";
+import { getRelic, getCoin, COINS, HERO_UNLOCKS } from "./relics.js?v=737633";
+import { NODE_INFO, openLanes, ROWS, LANES } from "./map.js?v=737633";
+import * as R from "./run.js?v=737633";
+import * as M from "./meta.js?v=737633";
+import { esc, face, pattern, pic, skillCard, relicCard, relicIcon, coinCard, hpBar, goldTag, marksTag, skillTags } from "./parts.js?v=737633";
+import { icon } from "./icons.js?v=737633";
+import { coinUrl } from "./pixels.js?v=737633";
+import { actName } from "./backdrop.js?v=737633";
+import { mountBattle, onBattleAct, battleActive, unmountBattle, battleKey } from "./battle.js?v=737633";
+import { sfx, setVolume, unlockAudio, setMusic, suspendAudio, resumeAudio } from "./sound.js?v=737633";
+import * as fx from "./fx.js?v=737633";
+import { MAX_SKILL_LEVEL } from "./progress.js?v=737633";
+import * as acct from "./account.js?v=737633";
+import { isApp, readSaved, writeSaved, hideSplash, onBack, onPause } from "./native.js?v=737633";
+import { BUILDS, buildById, discover, DISCOVERY_MARKS, HYBRID_MARKS, keystoneFor } from "./builds.js?v=737633";
+import { SKILL_OFFERS } from "./catalog.js?v=737633";
 
 /** A build's name shows only once the player has assembled it. */
 function buildName(id) {
@@ -150,16 +150,16 @@ function paint() {
 function screenRun() {
   const r = run();
   if (!r) return screenHome();
+  R.migrateRun(r);
   switch (r.at) {
     case "map": return screenMap();
     case "reward": return screenReward();
     case "shop": return screenShop();
     case "camp": return screenCamp();
     case "treasure": return screenTreasure();
-    case "gamble": return screenGamble();
     case "mint": return screenMint();
     case "forger": return screenForger();
-    case "bet": return screenBet();
+    case "challenge": return screenChallenge();
     case "vault": return screenVault();
     case "victory": return screenVictory();
     case "lap": return screenLap();
@@ -335,7 +335,7 @@ function screenMap() {
     })
   );
   rows.push(`<button class="node boss ${bossReady ? "open" : ""}" style="left:${x(1)}px;top:${y(ROWS)}px" ${bossReady ? `data-act="boss"` : "disabled"} aria-label="Boss">${icon("boss")}</button>`);
-  const legend = ["fight", "elite", "shop", "camp", "treasure", "gamble", "mint", "forger"].map((t) => `<span>${icon(t)}${NODE_INFO[t].name}</span>`).join("");
+  const legend = ["fight", "elite", "shop", "camp", "treasure", "mint", "forger"].map((t) => `<span>${icon(t)}${NODE_INFO[t].name}</span>`).join("");
   return `<div class="screen map">
     ${runBar()}
     <div class="map-head"><p class="kicker">Act ${r.act} of ${R.ACTS}</p><h2>${esc(actName(r.act))}</h2>${r.builds?.length ? `<p class="small muted">Build: ${r.builds.map((id) => `<b class="build-name">${esc(buildById(id).name)}</b>`).join(" + ")}</p>` : ""}</div>
@@ -374,7 +374,7 @@ function screenReward() {
     ${runBar()}
     <div class="scroll">
       <h2 class="center">${title}</h2>
-      <p class="center">${goldTag(`+${w.gold}`)}${w.heal ? ` <span class="t heal">+${w.heal} health</span>` : ""}${w.bet ? ` <span class="t combo">bet paid ${w.bet}</span>` : ""}</p>
+      <p class="center">${goldTag(`+${w.gold}`)}${w.heal ? ` <span class="t heal">+${w.heal} health</span>` : ""}${w.challenge ? ` <span class="t combo">challenge +${w.challenge} gold</span>` : ""}</p>
       ${body}
     </div>
   </div>`;
@@ -452,25 +452,6 @@ function screenTreasure() {
   </div></div>`;
 }
 
-function screenGamble() {
-  const r = run();
-  const n = r.node;
-  const plays = n.plays ?? 3;
-  const stakes = [0.1, 0.25, 0.5].map((pct) => Math.max(5, Math.floor(r.gold * pct)));
-  const stake = S.t.stake ?? stakes[1];
-  const last = n.last ? `<p class="center gamble-result ${n.last.won ? "won" : "lost"}">${n.last.won ? `Won ${n.last.stake} gold` : `Lost ${n.last.stake} gold`}</p>` : "";
-  return `<div class="screen gamble">${runBar()}<div class="scroll">
-    ${stopHead("gamble", "Call the face. Right doubles your stake; wrong loses it.")}
-    <div class="table-coin"><div class="bigcoin" id="g-coin"><img id="g-face" src="${coinUrl(n.last?.face || "H")}" alt=""></div></div>
-    ${last}
-    ${plays > 0 && r.gold >= 5 ? `
-      <p class="center small muted">${plays} throws left at this table</p>
-      <div class="stakes">${stakes.map((s) => `<button class="chip-btn ${stake === s ? "on" : ""}" data-act="stake" data-n="${s}" ${s > r.gold ? "disabled" : ""}>${s}</button>`).join("")}</div>
-      <div class="calls"><button class="btn btn-call" data-act="call" data-f="H">${face("H")} Heads</button><button class="btn btn-call" data-act="call" data-f="T">${face("T")} Tails</button></div>` : `<p class="center muted">The table is closed to you.</p>`}
-    <button class="btn btn-ghost btn-block" data-act="leave">Walk away</button>
-  </div></div>`;
-}
-
 function screenMint() {
   const r = run();
   const sel = S.t.sel || [];
@@ -505,16 +486,18 @@ function screenForger() {
   </div></div>`;
 }
 
-function screenBet() {
+function screenChallenge() {
   const r = run();
-  const opts = [0, 0.25, 0.5].map((pct) => ({ pct, stake: Math.floor(r.gold * pct) }));
-  return `<div class="screen bet">${runBar()}<div class="scroll centered">
-    ${stopHead("boss", "Before you go in: a wager.")}
-    <p class="center">Stake gold on beating the boss. Win, and it comes back doubled. Lose the fight, and it's gone.</p>
-    <div class="stack">${opts.map((o) => `<button class="btn btn-block ${o.pct === 0 ? "" : "btn-gold"}" data-act="bet" data-pct="${o.pct}">${o.pct === 0 ? "No bet" : `Stake ${o.stake} gold <small>wins ${o.stake * 2}</small>`}</button>`).join("")}</div>
+  const bonus = R.CHALLENGE.gold[r.act - 1];
+  return `<div class="screen challenge">${runBar()}<div class="scroll centered">
+    ${stopHead("boss", "Before you go in: choose the fight.")}
+    <p class="center">Face the keeper as it is, or take on a fiercer one. A challenged keeper has <b>+${Math.round((R.CHALLENGE.hp - 1) * 100)}% health</b> and hits <b>${Math.round((R.CHALLENGE.hit - 1) * 100)}% harder</b>. Beat it for <b>+${bonus} gold</b>.</p>
+    <div class="stack">
+      <button class="btn btn-block" data-act="challenge" data-on="0">Face the keeper</button>
+      <button class="btn btn-block btn-gold" data-act="challenge" data-on="1">Challenge it <small>+${bonus} gold</small></button>
+    </div>
   </div></div>`;
 }
-
 function screenVault() {
   const r = run();
   const rate = R.RATES.vault[r.act - 1];
@@ -772,7 +755,6 @@ function enterNode(lane) {
   if (type === "fight" || type === "elite") return enterBattle(type, R.foeFor(r, type));
   if (type === "shop") r.node.stock = R.shopStock(S.profile, r);
   if (type === "treasure") r.node.offers = R.rollRelics(S.profile, r, 2, { rareOdds: 0.55, keystone: r.act >= 2 && !r.keySeen });
-  if (type === "gamble") r.node.plays = 3;
   save();
   go("run");
 }
@@ -855,10 +837,10 @@ const HANDLERS = {
     }
   },
   enter: (el) => enterNode(Number(el.dataset.lane)),
-  boss: () => { run().at = "bet"; save(); go("run"); },
-  bet: (el) => {
+  boss: () => { run().at = "challenge"; save(); go("run"); },
+  challenge: (el) => {
     const r = run();
-    R.placeBet(r, Number(el.dataset.pct));
+    R.chooseChallenge(r, el.dataset.on === "1");
     r.node = { type: "boss" };
     enterBattle("boss", R.foeFor(r, "boss"));
   },
@@ -937,27 +919,6 @@ const HANDLERS = {
   "camp-back": () => { S.t.train = false; render(); },
   train: (el) => { const r = run(); R.campTrain(r, Number(el.dataset.i)); sfx.relic(); r.at = "map"; r.node = null; save(); go("run"); },
   "take-treasure": (el) => { R.gainRelic(run(), el.dataset.id); sfx.relic(); leaveStop(); },
-  stake: (el) => { S.t.stake = Number(el.dataset.n); render(); },
-  call: async (el) => {
-    const r = run();
-    const n = r.node;
-    if (S.busy || (n.plays ?? 3) <= 0) return;
-    const stakes = [0.1, 0.25, 0.5].map((pct) => Math.max(5, Math.floor(r.gold * pct)));
-    const stake = Math.min(r.gold, S.t.stake ?? stakes[1]);
-    if (stake <= 0) return;
-    S.busy = true;
-    const f = Math.random() < 0.5 ? "H" : "T";
-    sfx.flick();
-    await fx.spinCoin(document.getElementById("g-coin"), document.getElementById("g-face"), coinUrl("H"), coinUrl("T"), coinUrl(f));
-    sfx.land(f);
-    const won = R.gamble(r, stake, el.dataset.f, f);
-    if (won) sfx.gold(6); else sfx.lose();
-    n.plays = (n.plays ?? 3) - 1;
-    n.last = { won, stake, face: f };
-    S.t.stake = null;
-    S.busy = false;
-    save(); render();
-  },
   "mint-pick": (el) => {
     const i = Number(el.dataset.i);
     const sel = S.t.sel || [];

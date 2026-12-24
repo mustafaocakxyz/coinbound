@@ -92,7 +92,6 @@ const DRAW = {
   shop(g) { DRAW.bag(g, ramp("#b98a5a")); disc(g, 8, 11, 2, GOLD); },
   camp(g) { line(g, 3, 14, 13, 11, WOOD.l); line(g, 3, 11, 13, 14, WOOD.m); for (let y = 3; y < 12; y += 1) { const hw = Math.round(Math.sin(((y - 3) / 9) * 2.4) * 4); for (let x = 8 - hw; x <= 8 + hw; x += 1) p(g, x, y, Math.abs(x - 8) < hw / 2 ? [255, 230, 140] : [250, 130, 40]); } },
   treasure(g) { r(g, 2, 7, 12, 7, WOOD.m); r(g, 2, 4, 12, 4, WOOD.l); r(g, 2, 4, 12, 1, WOOD.h); r(g, 2, 7, 12, 1, GOLD.m); r(g, 7, 7, 2, 3, GOLD.l); },
-  gamble(g) { disc(g, 6, 9, 4, GOLD); disc(g, 10, 7, 4, GOLD); ring(g, 10, 7, 2, GOLD.d); },
   mint(g) { r(g, 3, 6, 10, 3, STEEL.l); r(g, 5, 9, 6, 3, STEEL.m); r(g, 3, 12, 10, 2, STEEL.d); r(g, 1, 6, 3, 2, STEEL.m); disc(g, 8, 3, 2, GOLD); },
   forger(g) { r(g, 3, 3, 8, 4, STEEL.l); r(g, 3, 3, 8, 1, STEEL.h); line(g, 7, 7, 12, 14, WOOD.l); line(g, 8, 7, 13, 14, WOOD.m); },
   boss(g) { DRAW.crown(g, ramp("#f0c14b")); },

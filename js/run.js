@@ -1,11 +1,11 @@
 /** A run: one hero, three acts, gold that may become marks. Plain data in, plain data out, so it saves. */
 
-import { getCharacter } from "./characters.js?v=218";
-import { SKILL_OFFERS } from "./catalog.js?v=218";
-import { getFoe, creaturesAt, scaleFoe, FOES } from "./foes.js?v=218";
-import { scaleSkill, MAX_SKILL_LEVEL } from "./progress.js?v=218";
-import { RELICS, getRelic, relicFits, relicTotals, COINS, getCoin } from "./relics.js?v=218";
-import { makeAct, openLanes, ROWS } from "./map.js?v=218";
+import { getCharacter } from "./characters.js?v=737633";
+import { SKILL_OFFERS } from "./catalog.js?v=737633";
+import { getFoe, creaturesAt, scaleFoe, FOES } from "./foes.js?v=737633";
+import { scaleSkill, MAX_SKILL_LEVEL } from "./progress.js?v=737633";
+import { RELICS, getRelic, relicFits, relicTotals, COINS, getCoin } from "./relics.js?v=737633";
+import { makeAct, openLanes, ROWS } from "./map.js?v=737633";
 
 export const DECK_MAX = 6;
 export const ACTS = 3;
@@ -133,7 +133,7 @@ export function newRun(profile, heroId, starterId, coinId = "plain", rand = Math
     pos: null,
     at: "map",
     keySeen: false,
-    bet: 0,
+    challenge: false,
     lap: 0,
     banked: 0,
     bonusMarks: 0,
@@ -207,6 +207,12 @@ export function foeFor(run, kind, rand = Math.random) {
     const soft = soften(def, run.act);
     soft.hp = Math.round(soft.hp * TUNE.boss);
     if (soft.rises) soft.rises = Math.round(soft.rises * TUNE.boss);
+    if (run.challenge) {
+      soft.hp = Math.round(soft.hp * CHALLENGE.hp);
+      if (soft.rises) soft.rises = Math.round(soft.rises * CHALLENGE.hp);
+      soft.skills = soft.skills.map((s) => (s.damage ? { ...s, damage: Math.round(s.damage * CHALLENGE.hit) } : s));
+      return { ...soft, name: `Fierce ${soft.name}`, boss: true, challenge: true };
+    }
     return { ...soft, boss: true };
   }
   if (kind !== "lap") return { ...soften(def, run.act), boss: def.boss, elite: def.elite };
@@ -306,10 +312,12 @@ export function winFight(profile, run, kind, battleHp, rand = Math.random) {
     const keystone = run.act >= 2 || rand() < 0.5;
     reward.relics = rollRelics(profile, run, 3, { rareOdds: 0.7, keystone }, rand);
     reward.skills = rollSkills(profile, run, 3, rand);
-    if (run.bet) {
-      reward.bet = run.bet * 2;
-      run.gold += run.bet * 2;
-      run.bet = 0;
+    if (run.challenge) {
+      const bonus = CHALLENGE.gold[run.act - 1];
+      reward.challenge = bonus;
+      run.gold += bonus;
+      run.stats.goldEarned += bonus;
+      run.challenge = false;
     }
     const heal = Math.round(run.maxHp * 0.4);
     run.hp = Math.min(run.maxHp, run.hp + heal);
@@ -376,11 +384,6 @@ export function shopStock(profile, run, rand = Math.random) {
 
 export const SERVICES = { heal: 25, remove: 35, reroll: 15 };
 
-export function gamble(run, stake, call, face) {
-  const won = call === face;
-  run.gold += won ? stake : -stake;
-  return won;
-}
 
 /** The Mint: two skills become one. The longer pattern carries, and each effect adds up, slightly trimmed. */
 export function fuse(a, b) {
@@ -459,11 +462,21 @@ export function nextAct(run, rand = Math.random) {
   run.at = "map";
 }
 
-export function placeBet(run, pct) {
-  const stake = Math.floor(run.gold * pct);
-  run.gold -= stake;
-  run.bet = stake;
-  return stake;
+/** The boss challenge: a tougher keeper for a fixed gold bonus. Nothing is staked. */
+export const CHALLENGE = { hp: 1.4, hit: 1.25, gold: [45, 75, 110] };
+
+export function chooseChallenge(run, on) {
+  run.challenge = !!on;
+}
+
+/** Older saves may still hold a boss bet or a Gamble Table stop. Refund the one, swap the other. */
+export function migrateRun(run) {
+  if (!run) return;
+  if (run.bet) { run.gold += run.bet; run.bet = 0; }
+  if ("bet" in run) delete run.bet;
+  for (const row of run.map?.rows || []) for (const n of row) if (n.type === "gamble") n.type = n.lane % 2 ? "forger" : "mint";
+  if (run.at === "gamble") { run.at = "map"; run.node = null; }
+  if (run.at === "bet") run.at = "challenge";
 }
 
 /** How a run ends. Returns the marks it pays. */

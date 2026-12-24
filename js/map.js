@@ -11,13 +11,12 @@ export const NODE_INFO = {
   shop: { name: "Shop", hint: "Spend gold on skills, relics and coins." },
   camp: { name: "Campfire", hint: "Rest to heal, or train a skill." },
   treasure: { name: "Treasure", hint: "A free relic." },
-  gamble: { name: "Gamble Table", hint: "Double or nothing with your gold." },
   mint: { name: "The Mint", hint: "Fuse two skills into one." },
   forger: { name: "The Forger", hint: "Rewrite a skill's coin pattern." },
   boss: { name: "Boss", hint: "The keeper of this act." },
 };
 
-const COIN_STOPS = ["gamble", "mint", "forger"];
+const COIN_STOPS = ["mint", "forger"];
 
 function pick(rand, weights) {
   const total = Object.values(weights).reduce((a, b) => a + b, 0);
@@ -31,9 +30,9 @@ function pick(rand, weights) {
 
 function rowWeights(row, act) {
   if (row === 0) return { fight: 1 };
-  if (row === 1) return { fight: 5, gamble: 1.2, mint: 1, forger: 1, treasure: 0.6 };
+  if (row === 1) return { fight: 5, mint: 1.4, forger: 1.4, treasure: 0.8 };
   if (row === 2) return { fight: 3, shop: 2.2, elite: act > 1 ? 1.6 : 1, treasure: 0.8 };
-  if (row === 3) return { fight: 3, elite: 1.6, gamble: 1, mint: 1, forger: 1 };
+  if (row === 3) return { fight: 3, elite: 1.6, mint: 1.3, forger: 1.3, treasure: 0.4 };
   if (row === 4) return { fight: 2.4, shop: 1.8, treasure: 1.2, elite: 1, camp: 0.8 };
   return { camp: 3, shop: 1.4 };
 }
@@ -51,12 +50,12 @@ export function makeAct(act, rand = Math.random) {
   // A row offers at least two kinds of stop where it can.
   for (let r = 1; r < ROWS; r += 1) {
     const types = new Set(rows[r].map((n) => n.type));
-    if (types.size === 1 && r !== ROWS - 1) rows[r][1].type = r % 2 ? COIN_STOPS[Math.floor(rand() * 3)] : "shop";
+    if (types.size === 1 && r !== ROWS - 1) rows[r][1].type = r % 2 ? COIN_STOPS[Math.floor(rand() * COIN_STOPS.length)] : "shop";
   }
   // Make sure at least one shop and one coin stop exist on the act.
   const all = rows.flat();
   if (!all.some((n) => n.type === "shop")) rows[2][Math.floor(rand() * LANES)].type = "shop";
-  if (!all.some((n) => COIN_STOPS.includes(n.type))) rows[3][Math.floor(rand() * LANES)].type = COIN_STOPS[Math.floor(rand() * 3)];
+  if (!all.some((n) => COIN_STOPS.includes(n.type))) rows[3][Math.floor(rand() * LANES)].type = COIN_STOPS[Math.floor(rand() * COIN_STOPS.length)];
   // Edges.
   for (let r = 0; r < ROWS - 1; r += 1) {
     for (let lane = 0; lane < LANES; lane += 1) rows[r][lane].next.push(lane);
