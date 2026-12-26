@@ -1,23 +1,23 @@
 /** Coinbound: screens, flow and saving. The fight itself lives in battle.js. */
 
-import { CHARACTERS, getCharacter } from "./characters.js?v=110004";
-import { getRelic, getCoin, COINS, HERO_UNLOCKS } from "./relics.js?v=110004";
-import { NODE_INFO, openLanes, ROWS, LANES } from "./map.js?v=110004";
-import * as R from "./run.js?v=110004";
-import * as M from "./meta.js?v=110004";
-import { esc, face, pattern, pic, skillCard, relicCard, relicIcon, coinCard, hpBar, goldTag, marksTag, skillTags } from "./parts.js?v=110004";
-import { icon } from "./icons.js?v=110004";
-import { coinUrl } from "./pixels.js?v=110004";
-import { actName } from "./backdrop.js?v=110004";
-import { mountBattle, onBattleAct, battleActive, unmountBattle, battleKey } from "./battle.js?v=110004";
-import { sfx, setVolume, unlockAudio, setMusic, suspendAudio, resumeAudio } from "./sound.js?v=110004";
-import * as fx from "./fx.js?v=110004";
-import { MAX_SKILL_LEVEL } from "./progress.js?v=110004";
-import * as acct from "./account.js?v=110004";
-import { isApp, readSaved, writeSaved, hideSplash, onBack, onPause } from "./native.js?v=110004";
-import { BUILDS, buildById, discover, DISCOVERY_MARKS, HYBRID_MARKS, keystoneFor } from "./builds.js?v=110004";
-import { SKILL_OFFERS } from "./catalog.js?v=110004";
-import * as EV from "./events.js?v=110004";
+import { CHARACTERS, getCharacter } from "./characters.js?v=110005";
+import { getRelic, getCoin, COINS, HERO_UNLOCKS } from "./relics.js?v=110005";
+import { NODE_INFO, openLanes, ROWS, LANES } from "./map.js?v=110005";
+import * as R from "./run.js?v=110005";
+import * as M from "./meta.js?v=110005";
+import { esc, face, pattern, pic, skillCard, relicCard, relicIcon, coinCard, hpBar, goldTag, marksTag, skillTags } from "./parts.js?v=110005";
+import { icon } from "./icons.js?v=110005";
+import { coinUrl } from "./pixels.js?v=110005";
+import { actName } from "./backdrop.js?v=110005";
+import { mountBattle, onBattleAct, battleActive, unmountBattle, battleKey } from "./battle.js?v=110005";
+import { sfx, setVolume, unlockAudio, setMusic, suspendAudio, resumeAudio } from "./sound.js?v=110005";
+import * as fx from "./fx.js?v=110005";
+import { MAX_SKILL_LEVEL } from "./progress.js?v=110005";
+import * as acct from "./account.js?v=110005";
+import { isApp, localOnly, testBuild, readSaved, writeSaved, hideSplash, onBack, onPause } from "./native.js?v=110005";
+import { BUILDS, buildById, discover, DISCOVERY_MARKS, HYBRID_MARKS, keystoneFor } from "./builds.js?v=110005";
+import { SKILL_OFFERS } from "./catalog.js?v=110005";
+import * as EV from "./events.js?v=110005";
 
 /** A build's name shows only once the player has assembled it. */
 function buildName(id) {
@@ -51,7 +51,7 @@ function save() {
 }
 
 async function settleAccount() {
-  if (isApp()) return;
+  if (localOnly()) return;
   try {
     S.user = await acct.sessionUser();
   } catch {
@@ -221,6 +221,7 @@ function screenHome() {
   return `<div class="screen home">
     <div class="home-top">
       ${marksTag(p.marks, "big")}
+      ${testBuild() ? `<span class="test-chip">1.1 test</span>` : ""}
       <button class="icon-btn" data-act="menu" aria-label="Menu">☰</button>
     </div>
     <div class="logo-block">${logo()}<p class="tagline">A roguelite of coin flips and builds.</p></div>
@@ -722,7 +723,7 @@ function menuSheet() {
   return `<h3>Settings</h3>
     <label class="slider">Sound effects<input type="range" min="0" max="1" step="0.05" value="${set.sfx}" data-set="sfx"></label>
     <label class="slider">Music<input type="range" min="0" max="1" step="0.05" value="${set.music}" data-set="music"></label>
-    ${isApp() ? `<p class="small muted">Progress is saved on this phone.</p>` : `<h3>Account</h3><p class="small muted">${who}</p>
+    ${localOnly() ? `<p class="small muted">${testBuild() ? "Test build: progress is saved in this browser only, apart from the live game." : "Progress is saved on this phone."}</p>` : `<h3>Account</h3><p class="small muted">${who}</p>
     ${S.user && !S.user.is_anonymous ? `<button class="btn btn-block" data-act="sign-out">Sign out</button>` : `<button class="btn btn-block" data-act="auth">Sign in to keep progress on every device</button>`}`}
     ${run() ? `<h3>Run</h3><button class="btn btn-danger btn-block" data-act="abandon">${S.t.abandon ? "Tap again to give up the run" : "Give up this run"}</button>` : ""}`;
 }
@@ -1102,6 +1103,7 @@ export async function boot() {
     document.documentElement.classList.add("app");
     onBack(goBack);
   }
+  if (testBuild()) S.profile.authSeen = true;
   onPause((away) => (away ? suspendAudio() : resumeAudio()));
 
   const root = app();

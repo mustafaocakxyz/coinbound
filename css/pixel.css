@@ -232,3 +232,4 @@
 .bskill { width: calc(100% - 4px); }
 .sheet .panel { border-radius: 0; border: 0; box-shadow: 0 -3px 0 #2c3850, 0 -6px 0 #06080d; }
 input[type="range"] { accent-color: var(--gold); }
+.test-chip { font-family: "Silkscreen", monospace; font-size: 11px; padding: 3px 6px; background: #2a1426; color: #ff9ad0; box-shadow: 0 0 0 2px #6a2a50; }

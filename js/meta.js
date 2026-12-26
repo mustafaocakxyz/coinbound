@@ -1,9 +1,10 @@
 /** The profile: marks, what they have opened, settings, and the run underway. Saved on the phone and, when signed in, on the account. */
 
-import { SKILL_OFFERS } from "./catalog.js?v=110004";
-import { RELICS, COINS, HERO_UNLOCKS } from "./relics.js?v=110004";
+import { SKILL_OFFERS } from "./catalog.js?v=110005";
+import { RELICS, COINS, HERO_UNLOCKS } from "./relics.js?v=110005";
 
-export const SAVE_KEY = "coinbound-v2";
+/** A web test build keeps its own save, so it never touches the live game's progress. */
+export const SAVE_KEY = typeof window !== "undefined" && window.COINBOUND_TEST ? "coinbound-test-1.1" : "coinbound-v2";
 const OLD_KEY = "coinbound-v1";
 
 export function freshProfile() {
@@ -59,7 +60,7 @@ export function loadProfile() {
     p = null;
   }
   const profile = sane(p);
-  if (!p) {
+  if (!p && SAVE_KEY === "coinbound-v2") {
     const gift = legacyMarks();
     if (gift > 0) {
       profile.marks += gift;

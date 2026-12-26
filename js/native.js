@@ -8,6 +8,15 @@ export function isApp() {
   return !!cap()?.isNativePlatform?.();
 }
 
+/** A test build on the web: saves stay on this device only, under their own key, and no account is used. */
+export function testBuild() {
+  return typeof window !== "undefined" && !!window.COINBOUND_TEST;
+}
+
+export function localOnly() {
+  return isApp() || testBuild();
+}
+
 function plugin(name) {
   return isApp() ? cap().Plugins?.[name] || null : null;
 }

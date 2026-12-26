@@ -1,9 +1,9 @@
 /** Small shared pieces of markup: coins, skills, relics, bars. */
 
-import { coinUrl, portrait } from "./pixels.js?v=110004";
-import { icon, relicIconTag } from "./icons.js?v=110004";
-import { getRelic, getCoin } from "./relics.js?v=110004";
-import { EFFECTS } from "./effects.js?v=110004";
+import { coinUrl, portrait } from "./pixels.js?v=110005";
+import { icon, relicIconTag } from "./icons.js?v=110005";
+import { getRelic, getCoin } from "./relics.js?v=110005";
+import { EFFECTS } from "./effects.js?v=110005";
 
 export function esc(text) {
   return String(text ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
