@@ -2,15 +2,15 @@
 
 import {
   startBattle, rollFace, commitFlip, availableSkills, cast, endTurn, chooseEnemySkill,
-  enemyIntent, statusView, skillRestLabel, endsWithPattern, reflipLast,
-} from "./engine.js?v=461479";
-import { portrait, coinUrl } from "./pixels.js?v=461479";
-import { backdropUrl, actName } from "./backdrop.js?v=461479";
-import { esc, face, skillInner, goldTag, hpBar } from "./parts.js?v=461479";
-import { sfx, setMusic } from "./sound.js?v=461479";
-import { buzz } from "./native.js?v=461479";
-import * as fx from "./fx.js?v=461479";
-import { battleSetup, mintGold, goldBoost } from "./run.js?v=461479";
+  enemyIntent, statusView, skillRestLabel, endsWithPattern, reflipLast, fits, COMBO_STEP, mirrorPattern,
+} from "./engine.js?v=110003";
+import { portrait, coinUrl } from "./pixels.js?v=110003";
+import { backdropUrl, actName } from "./backdrop.js?v=110003";
+import { esc, face, skillInner, goldTag, hpBar } from "./parts.js?v=110003";
+import { sfx, setMusic } from "./sound.js?v=110003";
+import { buzz } from "./native.js?v=110003";
+import * as fx from "./fx.js?v=110003";
+import { battleSetup, mintGold, goldBoost } from "./run.js?v=110003";
 
 let B = null; // { battle, root, ctx, lock, acted }
 
@@ -48,6 +48,7 @@ export function mountBattle(root, ctx) {
     </section>
     <section class="coinzone">
       <div class="ribbon" id="ribbon"></div>
+      <div class="combo-chip" id="combo"></div>
       <div class="coin-stack">
         <div class="peek" id="peek"></div>
         <div class="bigcoin" id="coin"><img id="coin-face" src="${coinUrl("H")}" alt=""></div>
@@ -130,7 +131,7 @@ function skillsHtml(battle) {
     .map((s) => {
       const rest = skillRestLabel(s, battle.round);
       const isReady = ready.has(s.id) && battle.phase === "player";
-      const lit = rest ? 0 : progress(battle.ribbon, s.pattern);
+      const lit = rest ? 0 : Math.max(progress(battle.ribbon, s.pattern), battle.player.mods.mirrorMatch ? progress(battle.ribbon, mirrorPattern(s.pattern)) : 0);
       const coins = [...s.pattern].map((f, i) => face(f, i < lit ? "lit" : "")).join("");
       const state = rest ? (s.sealed ? `<em class="rest sealed">sealed</em>` : `<em class="rest">${rest}</em>`) : isReady ? `<em class="go">cast</em>` : "";
       return `<button class="bskill ${isReady ? "ready" : ""} ${rest ? "resting" : ""}" data-act="cast" data-id="${esc(s.id)}" id="sk-${esc(s.id)}" ${isReady ? "" : "aria-disabled=true"}>
@@ -159,6 +160,10 @@ function update() {
     slots.push(f ? `<span class="slot full">${face(f)}</span>` : `<span class="slot"></span>`);
   }
   $("ribbon").innerHTML = slots.join("");
+  const combo = battle.phase === "player" ? battle.castsThisTurn : 0;
+  const step = p.mods.comboStep || COMBO_STEP;
+  $("combo").innerHTML = combo ? `<b>Combo ×${combo + 1}</b><small>next hit +${Math.round(step * combo * 100)}%</small>` : "";
+  $("combo").classList.toggle("on", !!combo);
   const peekOn = battle.phase === "player" && battle.purse > 0 && (p.mods.peek || battle.nextJinxed) && battle.nextFace;
   $("peek").innerHTML = peekOn ? `<small>${battle.nextJinxed ? "Jinxed" : "Next"}</small>${face(battle.nextFace)}` : "";
   const mine = battle.phase === "player" && !B.lock;
@@ -192,6 +197,18 @@ async function show(events = [], { quiet = false } = {}) {
   for (const ev of events) {
     const el = where(ev.target);
     const at = center(el);
+    if (ev.type === "combo") {
+      const c = center($("ribbon"));
+      fx.float(layer, c.x, c.y - 18, `Combo ×${ev.n}`, "combo");
+      continue;
+    }
+    if (ev.type === "big") {
+      sfx.hit(true);
+      buzz("heavy");
+      await fx.bigHit({ stage: $("stage"), layer, from: center($("ribbon")), to: at, span: ev.span, finisher: ev.finisher, src: coinUrl("H") });
+      big = true;
+      continue;
+    }
     if (ev.type === "damage") {
       if (ev.cause && ev.cause !== "thorns") {
         fx.particles(layer, at.x, at.y, ev.cause === "curse" || ev.cause === "fray" ? "hit" : ev.cause);
@@ -306,8 +323,14 @@ async function doCast(id) {
   update();
   await show(res.events);
   if (await checkOver()) return;
-  await fx.wait(380);
-  await endPlayerTurn(true);
+  // The turn goes on while there are coins to flip or a skill still fits the row: chain casts for a combo.
+  if (b.purse <= 0 && !availableSkills(b).length) {
+    await fx.wait(380);
+    await endPlayerTurn(true);
+    return;
+  }
+  B.lock = false;
+  update();
 }
 
 async function endPlayerTurn(fromCast = false) {

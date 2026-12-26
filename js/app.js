@@ -1,22 +1,23 @@
 /** Coinbound: screens, flow and saving. The fight itself lives in battle.js. */
 
-import { CHARACTERS, getCharacter } from "./characters.js?v=461479";
-import { getRelic, getCoin, COINS, HERO_UNLOCKS } from "./relics.js?v=461479";
-import { NODE_INFO, openLanes, ROWS, LANES } from "./map.js?v=461479";
-import * as R from "./run.js?v=461479";
-import * as M from "./meta.js?v=461479";
-import { esc, face, pattern, pic, skillCard, relicCard, relicIcon, coinCard, hpBar, goldTag, marksTag, skillTags } from "./parts.js?v=461479";
-import { icon } from "./icons.js?v=461479";
-import { coinUrl } from "./pixels.js?v=461479";
-import { actName } from "./backdrop.js?v=461479";
-import { mountBattle, onBattleAct, battleActive, unmountBattle, battleKey } from "./battle.js?v=461479";
-import { sfx, setVolume, unlockAudio, setMusic, suspendAudio, resumeAudio } from "./sound.js?v=461479";
-import * as fx from "./fx.js?v=461479";
-import { MAX_SKILL_LEVEL } from "./progress.js?v=461479";
-import * as acct from "./account.js?v=461479";
-import { isApp, readSaved, writeSaved, hideSplash, onBack, onPause } from "./native.js?v=461479";
-import { BUILDS, buildById, discover, DISCOVERY_MARKS, HYBRID_MARKS, keystoneFor } from "./builds.js?v=461479";
-import { SKILL_OFFERS } from "./catalog.js?v=461479";
+import { CHARACTERS, getCharacter } from "./characters.js?v=110003";
+import { getRelic, getCoin, COINS, HERO_UNLOCKS } from "./relics.js?v=110003";
+import { NODE_INFO, openLanes, ROWS, LANES } from "./map.js?v=110003";
+import * as R from "./run.js?v=110003";
+import * as M from "./meta.js?v=110003";
+import { esc, face, pattern, pic, skillCard, relicCard, relicIcon, coinCard, hpBar, goldTag, marksTag, skillTags } from "./parts.js?v=110003";
+import { icon } from "./icons.js?v=110003";
+import { coinUrl } from "./pixels.js?v=110003";
+import { actName } from "./backdrop.js?v=110003";
+import { mountBattle, onBattleAct, battleActive, unmountBattle, battleKey } from "./battle.js?v=110003";
+import { sfx, setVolume, unlockAudio, setMusic, suspendAudio, resumeAudio } from "./sound.js?v=110003";
+import * as fx from "./fx.js?v=110003";
+import { MAX_SKILL_LEVEL } from "./progress.js?v=110003";
+import * as acct from "./account.js?v=110003";
+import { isApp, readSaved, writeSaved, hideSplash, onBack, onPause } from "./native.js?v=110003";
+import { BUILDS, buildById, discover, DISCOVERY_MARKS, HYBRID_MARKS, keystoneFor } from "./builds.js?v=110003";
+import { SKILL_OFFERS } from "./catalog.js?v=110003";
+import * as EV from "./events.js?v=110003";
 
 /** A build's name shows only once the player has assembled it. */
 function buildName(id) {
@@ -163,6 +164,7 @@ function screenRun() {
     case "vault": return screenVault();
     case "victory": return screenVictory();
     case "lap": return screenLap();
+    case "event": return screenEvent();
     default: return screenMap();
   }
 }
@@ -171,7 +173,7 @@ function runBar() {
   const r = run();
   return `<header class="runbar">
     <span class="rb-hero">${pic(r.hero, "xs")}${hpBar(r.hp, r.maxHp, "hp-you")}</span>
-    ${goldTag(r.gold)}
+    ${goldTag(r.gold)}${r.asc ? `<span class="asc-chip" title="Ascension ${r.asc}">A${r.asc}</span>` : ""}
     <button class="rb-relics" data-act="deck">${r.relics.slice(0, 6).map((id) => relicIcon(id, "sm")).join("")}${r.relics.length > 6 ? `<small>+${r.relics.length - 6}</small>` : ""}<span class="rb-deck">Deck</span></button>
     <button class="icon-btn" data-act="menu" aria-label="Menu">☰</button>
   </header>`;
@@ -262,11 +264,31 @@ function screenHeroes() {
     <h2 class="center">${esc(def.name)}</h2>
     <p class="center muted">${def.hp} health · ${def.purse} flips a turn</p>
     ${def.passive?.name ? `<p class="passive"><b>${esc(def.passive.name)}.</b> ${esc(def.passive.text)}</p>` : ""}
+    ${open ? ascPicker(def.id) : ""}
     <div class="skill-list">${def.skills.map((s) => skillCard(s)).join("")}</div>
     <p class="center muted small">${builds}</p>
     <div class="pick-foot">
       ${open ? `<button class="btn btn-gold btn-block" data-act="hero-ok">Play ${esc(def.name)}</button>` : `<button class="btn btn-block" data-act="unlocks">${icon("lock")} Unlock for ${HERO_UNLOCKS[def.id]} marks</button>`}
     </div>
+  </div>`;
+}
+
+function ascPick(hero) {
+  return Math.min(M.ascOpen(S.profile, hero), S.profile.ascPick?.[hero] ?? M.ascOpen(S.profile, hero));
+}
+
+function ascPicker(hero) {
+  const top = M.ascOpen(S.profile, hero);
+  if (!top) return `<p class="asc-note small muted center">Win a run with this hero to open <b>Ascension 1</b>.</p>`;
+  const lv = ascPick(hero);
+  const rules = R.ASCENSION.slice(1, lv + 1).map((a) => `<li><b>${a.level}</b> ${esc(a.text)}</li>`).join("");
+  return `<div class="asc-box">
+    <div class="asc-row">
+      <button class="pix-step" data-act="asc-down" ${lv <= 0 ? "disabled" : ""} aria-label="Lower">‹</button>
+      <div class="asc-level"><small>Ascension</small><b>${lv}</b><small>of ${top}</small></div>
+      <button class="pix-step" data-act="asc-up" ${lv >= top ? "disabled" : ""} aria-label="Higher">›</button>
+    </div>
+    ${lv ? `<ul class="asc-rules">${rules}</ul><p class="small center asc-pay">Marks earned +${Math.round(lv * R.ASC_MARKS * 100)}%</p>` : `<p class="small muted center">Standard run. Raise it for harder rules and more marks.</p>`}
   </div>`;
 }
 
@@ -290,7 +312,7 @@ function screenStarter() {
 }
 
 function coinsOpen() {
-  return COINS.filter((c) => c.unlock === 0 || S.profile.unlocked.coins.includes(c.id));
+  return COINS.filter((c) => R.coinOpen(S.profile, c));
 }
 
 function screenCoinPick() {
@@ -335,7 +357,7 @@ function screenMap() {
     })
   );
   rows.push(`<button class="node boss ${bossReady ? "open" : ""}" style="left:${x(1)}px;top:${y(ROWS)}px" ${bossReady ? `data-act="boss"` : "disabled"} aria-label="Boss">${icon("boss")}</button>`);
-  const legend = ["fight", "elite", "shop", "camp", "treasure", "mint", "forger"].map((t) => `<span>${icon(t)}${NODE_INFO[t].name}</span>`).join("");
+  const legend = ["fight", "elite", "event", "shop", "camp", "treasure", "mint", "forger"].map((t) => `<span>${icon(t)}${NODE_INFO[t].name}</span>`).join("");
   return `<div class="screen map">
     ${runBar()}
     <div class="map-head"><p class="kicker">Act ${r.act} of ${R.ACTS}</p><h2>${esc(actName(r.act))}</h2>${r.builds?.length ? `<p class="small muted">Build: ${r.builds.map((id) => `<b class="build-name">${esc(buildById(id).name)}</b>`).join(" + ")}</p>` : ""}</div>
@@ -369,12 +391,12 @@ function screenReward() {
     if (!skillDone) body += `<h3>Choose a skill</h3><div class="skill-list">${w.skills.map((s, i) => skillCard(s.base, { act: "take-skill", data: `data-i="${i}"`, cls: s.base.build === r.target ? "lean" : "" })).join("")}</div><button class="text-link" data-act="skip-skill">Skip, take 10 gold</button>`;
     if (skillDone && relicDone) body += `<button class="btn btn-gold btn-block" data-act="reward-done">Onward</button>`;
   }
-  const title = w.kind === "boss" ? "The keeper falls" : w.kind === "elite" ? "Elite defeated" : "Victory";
+  const title = w.kind === "boss" ? "The keeper falls" : w.kind === "elite" ? "Elite defeated" : w.kind === "event" ? "The hermit's scrolls" : "Victory";
   return `<div class="screen reward">
     ${runBar()}
     <div class="scroll">
       <h2 class="center">${title}</h2>
-      <p class="center">${goldTag(`+${w.gold}`)}${w.heal ? ` <span class="t heal">+${w.heal} health</span>` : ""}${w.challenge ? ` <span class="t combo">challenge +${w.challenge} gold</span>` : ""}</p>
+      <p class="center">${w.kind === "event" ? "" : goldTag(`+${w.gold}`)}${w.heal ? ` <span class="t heal">+${w.heal} health</span>` : ""}${w.challenge ? ` <span class="t combo">challenge +${w.challenge} gold</span>` : ""}</p>
       ${body}
     </div>
   </div>`;
@@ -419,7 +441,7 @@ function screenShop() {
 
 function screenCamp() {
   const r = run();
-  const heal = Math.round(r.maxHp * (0.3 + (R.runTotals(r).run.campHeal || 0) / 100));
+  const heal = Math.round(r.maxHp * ((r.asc >= 4 ? 0.2 : 0.3) + (R.runTotals(r).run.campHeal || 0) / 100));
   if (S.t.train) {
     return `<div class="screen camp">${runBar()}<div class="scroll">
       ${stopHead("camp", "Train one skill. Its numbers grow.")}
@@ -498,6 +520,33 @@ function screenChallenge() {
     </div>
   </div></div>`;
 }
+function screenEvent() {
+  const r = run();
+  const ev = r.node.event;
+  const def = EV.getEvent(ev.id);
+  let body;
+  if (ev.result) {
+    body = `<div class="ev-result">${esc(ev.result)}</div>
+      <button class="btn btn-gold btn-block" data-act="${ev.reward ? "event-reward" : "leave"}">${ev.reward ? "See the scrolls" : "Continue"}</button>`;
+  } else {
+    body = `<div class="stack">${def.options
+      .map((o) => {
+        const st = EV.optionState(r, ev, o);
+        return `<button class="btn btn-block btn-choice" data-act="event-pick" data-o="${o.id}" ${st.ok ? "" : "disabled"}>${esc(o.label)}<small>${esc(st.ok ? o.hint : `${o.hint} ${st.why}.`)}</small></button>`;
+      })
+      .join("")}</div>`;
+  }
+  return `<div class="screen event">${runBar()}<div class="scroll">
+    <div class="ev-card">
+      <div class="ev-art">${icon(`ev-${def.icon}`)}</div>
+      <p class="kicker">Unknown stop</p>
+      <h2>${esc(def.title)}</h2>
+      <p class="ev-text">${esc(def.text)}</p>
+    </div>
+    ${body}
+  </div></div>`;
+}
+
 function screenVault() {
   const r = run();
   const rate = R.RATES.vault[r.act - 1];
@@ -505,7 +554,7 @@ function screenVault() {
   const all = Math.floor(r.gold * rate);
   return `<div class="screen vault">${runBar()}<div class="scroll">
     <h2 class="center">The Vault</h2>
-    <p class="center">Act ${r.act} is behind you. Gold turns into marks here at <b>${Math.round(rate * 100)}%</b>. A win pays 100%; a fall pays ${Math.round(R.RATES.loss * 100)}% of unbanked gold.</p>
+    <p class="center">Act ${r.act} is behind you. Gold turns into marks here at <b>${Math.round(rate * 100)}%</b>. A win pays ${Math.round(R.RATES.win * 100)}%; a fall pays ${Math.round(R.RATES.loss * 100)}% of unbanked gold.</p>
     <div class="vault-sum">${goldTag(r.gold)} <span class="muted">→ up to</span> ${marksTag(all)}${r.banked ? ` <span class="muted small">(${r.banked} banked)</span>` : ""}</div>
     <div class="stack">
       <button class="btn btn-gold btn-block btn-lg" data-act="vault-push">Push on with everything<small>Act ${r.act + 1} pays more</small></button>
@@ -552,9 +601,11 @@ function screenEnd() {
       <p><span>Turned into marks at</span><b>${Math.round(s.rate * 100)}%</b></p>
       <p><span>From gold</span><b>${s.fromGold}</b></p>
       ${s.banked ? `<p><span>Banked at vaults</span><b>${s.banked}</b></p>` : ""}
-      ${s.bonus ? `<p><span>Bosses and elites</span><b>${s.bonus}</b></p>` : ""}
+      ${s.bonus ? `<p><span>Bosses, elites and finds</span><b>${s.bonus}</b></p>` : ""}
+      ${s.asc ? `<p><span>Ascension ${s.asc} bonus</span><b>+${s.ascBonus}</b></p>` : ""}
       <p class="total"><span>Marks earned</span>${marksTag(s.total)}</p>
     </div>
+    ${s.opened ? `<div class="asc-open"><small>New challenge</small><b>Ascension ${s.opened} opened</b><span>${esc(R.ASCENSION[s.opened].name)}: ${esc(R.ASCENSION[s.opened].text)}</span></div>` : ""}
     <div class="stack">
       <button class="btn btn-gold btn-block" data-act="unlocks">Spend marks</button>
       <button class="btn btn-block" data-act="home">Home</button>
@@ -574,21 +625,22 @@ function screenUnlocks() {
         .map((row) => {
           let main;
           if (row.kind === "hero") main = `<span class="ul-ico">${pic(row.id, "sm")}</span><span class="rc-body"><span class="rc-name">${esc(getCharacter(row.id).name)}</span><span class="rc-text">A new hero with ${getCharacter(row.id).hp} health.</span></span>`;
-          else if (row.kind === "coin") main = `<span class="relic-ico">${icon("coin", "#f0c14b")}</span><span class="rc-body"><span class="rc-name">${esc(row.coin.name)}</span><span class="rc-text">${esc(row.coin.text)}</span></span>`;
+          else if (row.kind === "coin") main = `<span class="relic-ico">${icon(`coin-${row.coin.id}`, "#f0c14b")}</span><span class="rc-body"><span class="rc-name">${esc(row.coin.name)}</span><span class="rc-text">${esc(row.coin.text)}</span></span>`;
           else {
             const r = row.relic;
             const named = r.build && buildName(r.build);
             const tag = named ? `<span class="tag build">${esc(named)}</span>` : "";
 main = `${relicIcon(r.id)}<span class="rc-body"><span class="rc-name">${esc(r.name)}${["rare", "common"].includes(r.kind) ? ` <small>${r.kind}</small>` : ""} ${tag}</span><span class="rc-text">${esc(r.text)}</span></span>`;
           }
-          const btn = row.owned ? `<span class="owned-badge">Owned</span>` : `<button class="btn btn-buy" data-act="unlock" data-kind="${row.kind}" data-id="${row.id}" data-cost="${row.cost}" ${p.marks < row.cost ? "disabled" : ""}>${marksTag(row.cost)}</button>`;
-          return `<div class="relic-card ul ${row.owned ? "owned" : ""}">${main}${btn}</div>`;
+          const btn = row.owned ? `<span class="owned-badge">Owned</span>` : row.needAsc ? `<span class="asc-lock">${icon("lock")}Win Ascension ${row.needAsc}</span>` : `<button class="btn btn-buy" data-act="unlock" data-kind="${row.kind}" data-id="${row.id}" data-cost="${row.cost}" ${p.marks < row.cost ? "disabled" : ""}>${marksTag(row.cost)}</button>`;
+          const fresh = (row.relic?.isNew || row.coin?.isNew) && !row.owned ? `<span class="new-badge">New</span>` : "";
+          return `<div class="relic-card ul ${row.owned ? "owned" : ""} ${row.needAsc ? "asc-locked" : ""}">${fresh}${main}${btn}</div>`;
         })
         .join("");
       const skills = (g.skills || [])
         .map((row) => {
           const btn = row.owned ? `<span class="owned-badge">Owned</span>` : `<button class="btn btn-buy" data-act="unlock" data-kind="skill" data-id="${row.id}" data-cost="${row.cost}" ${p.marks < row.cost ? "disabled" : ""}>${marksTag(row.cost)}</button>`;
-          return skillCard(row.skill, { extra: btn, cls: `ul ${row.owned ? "owned" : ""}` });
+          return skillCard(row.skill, { extra: btn, cls: `ul ${row.owned ? "owned" : ""} ${row.isNew && !row.owned ? "is-new" : ""}` });
         })
         .join("");
       const skillPart = skills ? `<div class="ul-sep"><span>Skills</span></div><div class="skill-list">${skills}</div>` : "";
@@ -679,7 +731,7 @@ function menuSheet() {
 
 function startRun(hero, starter, coin) {
   const p = S.profile;
-  p.run = R.newRun(p, hero, starter, coin);
+  p.run = R.newRun(p, hero, starter, coin, Math.random, ascPick(hero));
   p.run.trail = [];
   p.stats.runs += 1;
   p.legacy = 0;
@@ -731,7 +783,11 @@ function finishRun(how) {
   const p = S.profile;
   p.marks += summary.total;
   p.stats.marksEarned += summary.total;
-  if (how === "won" || how === "lap") p.stats.wins += 1;
+  if (how === "won" || how === "lap") {
+    p.stats.wins += 1;
+    summary.opened = M.recordAscension(p, r.hero, r.asc || 0, R.ASC_MAX);
+    if (summary.opened) p.ascPick = { ...(p.ascPick || {}), [r.hero]: summary.opened };
+  }
   if (how === "lap") p.stats.laps = Math.max(p.stats.laps, r.lap);
   p.stats.bestAct = Math.max(p.stats.bestAct, r.act);
   const hero = r.hero;
@@ -754,6 +810,7 @@ function enterNode(lane) {
   r.trail.push({ ...r.pos });
   if (type === "fight" || type === "elite") return enterBattle(type, R.foeFor(r, type));
   if (type === "shop") r.node.stock = R.shopStock(S.profile, r);
+  if (type === "event") r.node.event = EV.rollEvent(S.profile, r);
   if (type === "treasure") r.node.offers = R.rollRelics(S.profile, r, 2, { rareOdds: 0.55, keystone: r.act >= 2 && !r.keySeen });
   save();
   go("run");
@@ -858,6 +915,26 @@ const HANDLERS = {
   "skip-skill": () => { const r = run(); r.gold += 10; S.t.skillDone = true; save(); render(); },
   "reward-done": () => { R.afterReward(run()); save(); go("run"); },
   leave: () => leaveStop(),
+  "event-pick": (el) => {
+    const r = run();
+    const before = r.relics.length;
+    const ev = EV.chooseEvent(S.profile, r, el.dataset.o);
+    if (!ev) return;
+    if (r.relics.length > before) sfx.relic();
+    else sfx.gold();
+    save();
+    checkBuilds();
+    render();
+  },
+  "event-reward": () => {
+    const r = run();
+    r.reward = r.node.event.reward;
+    r.at = "reward";
+    save();
+    go("run", {});
+  },
+  "asc-up": () => { const h = CHARACTERS[S.t.i || 0].id; S.profile.ascPick = { ...(S.profile.ascPick || {}), [h]: Math.min(M.ascOpen(S.profile, h), ascPick(h) + 1) }; save(); render(); },
+  "asc-down": () => { const h = CHARACTERS[S.t.i || 0].id; S.profile.ascPick = { ...(S.profile.ascPick || {}), [h]: Math.max(0, ascPick(h) - 1) }; save(); render(); },
   "buy-skill": (el) => {
     const r = run();
     const i = Number(el.dataset.i);

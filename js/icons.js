@@ -1,5 +1,7 @@
 /** 16x16 pixel icons for relics, map stops and coins. One shape per icon, tinted per relic. */
 
+import { drawArt, N as N24, ART } from "./art24.js?v=110003";
+
 const S = 16;
 const INK = [16, 12, 14];
 const W = [255, 252, 240];
@@ -100,22 +102,28 @@ const DRAW = {
 
 const cache = new Map();
 
+/** 24x24 art comes first; the older 16x16 shapes stay as a fallback for anything not redrawn. */
 export function iconUrl(name, tint = "#c8a060") {
   const key = `${name}|${tint}`;
   if (cache.has(key)) return cache.get(key);
-  const g = grid();
-  (DRAW[name] || DRAW.coin)(g, ramp(tint));
-  outline(g);
+  let g = drawArt(name);
+  let size = N24;
+  if (!g) {
+    g = grid();
+    (DRAW[name] || DRAW.coin)(g, ramp(tint));
+    outline(g);
+    size = S;
+  }
   const canvas = document.createElement("canvas");
-  canvas.width = S;
-  canvas.height = S;
+  canvas.width = size;
+  canvas.height = size;
   const ctx = canvas.getContext("2d");
-  const img = ctx.createImageData(S, S);
-  for (let y = 0; y < S; y += 1)
-    for (let x = 0; x < S; x += 1) {
+  const img = ctx.createImageData(size, size);
+  for (let y = 0; y < size; y += 1)
+    for (let x = 0; x < size; x += 1) {
       const c = g[y][x];
       if (!c) continue;
-      const i = (y * S + x) * 4;
+      const i = (y * size + x) * 4;
       img.data.set([c[0], c[1], c[2], 255], i);
     }
   ctx.putImageData(img, 0, 0);
@@ -126,4 +134,13 @@ export function iconUrl(name, tint = "#c8a060") {
 
 export function icon(name, tint, cls = "") {
   return `<img class="ico ${cls}" src="${iconUrl(name, tint)}" alt="" draggable="false">`;
+}
+
+/** A relic's own drawing, or its old shared shape when it has none. */
+export function relicIconUrl(relic) {
+  return ART[`relic-${relic.id}`] ? iconUrl(`relic-${relic.id}`) : iconUrl(relic.icon, relic.tint);
+}
+
+export function relicIconTag(relic, cls = "") {
+  return `<img class="ico ${cls}" src="${relicIconUrl(relic)}" alt="" draggable="false">`;
 }

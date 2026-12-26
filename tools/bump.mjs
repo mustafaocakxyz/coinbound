@@ -10,7 +10,7 @@ for (const file of files) {
     .replace(/(from\s+"\.\/[\w-]+\.js)(\?v=[\w.]+)?"/g, `$1?v=${v}"`)
     .replace(/(import\(\s*"\.\/[\w-]+\.js)(\?v=[\w.]+)?"/g, `$1?v=${v}"`)
     .replace(/(src="js\/main\.js)(\?v=[\w.]+)?"/g, `$1?v=${v}"`)
-    .replace(/(href="css\/app\.css)(\?v=[\w.]+)?"/g, `$1?v=${v}"`);
+    .replace(/(href="css\/(?:app|pixel)\.css)(\?v=[\w.]+)?"/g, `$1?v=${v}"`);
   if (out !== src) writeFileSync(file, out);
 }
 console.log(`version ${v}`);

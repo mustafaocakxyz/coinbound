@@ -37,6 +37,19 @@ export function endsWithPattern(ribbon, pattern) {
   return true;
 }
 
+export function mirrorPattern(pattern) {
+  return (pattern || "").replace(/H/g, "x").replace(/T/g, "H").replace(/x/g, "T");
+}
+
+/** Does the ribbon fire this pattern for this unit? Cracked Mirror also accepts the mirrored pattern. */
+export function fits(unit, ribbon, pattern) {
+  if (endsWithPattern(ribbon, pattern)) return true;
+  return !!unit?.mods?.mirrorMatch && endsWithPattern(ribbon, mirrorPattern(pattern));
+}
+
+/** Combo: every cast after the first in one turn hits harder. */
+export const COMBO_STEP = 0.25;
+
 export function patternOdds(pattern) {
   return `1 in ${2 ** pattern.length}`;
 }
@@ -131,6 +144,8 @@ export function createUnit(def, side = "player") {
     expose: 0,
     focus: 0,
     rises: def.rises || 0,
+    perk: def.perk || null,
+    might: 0,
     bonusToss: 0,
   };
 }
@@ -178,7 +193,10 @@ export function statusView(unit) {
   if (unit.weak > 0) pills.push({ id: "weak", label: `Weak ${unit.weak}`, hint: "Outgoing strikes deal half while this lasts." });
   if (unit.expose > 0) pills.push({ id: "expose", label: `Expose ${unit.expose}`, hint: "Incoming strikes deal half again as much while this lasts." });
   if (unit.focus > 0) pills.push({ id: "focus", label: "Focus", hint: "The next attack deals double." });
-  if (unit.rises > 0) pills.push({ id: "rise", label: "Rises", hint: `Returns once with ${unit.rises} health and sheds every effect.` });
+  if (unit.rises > 0) pills.push({ id: "rise", label: unit.perk === "splitting" ? "Splits" : "Rises", hint: `Returns once with ${unit.rises} health and sheds every effect.` });
+  if (unit.perk === "armored") pills.push({ id: "armored", label: "Armored", hint: "Gains 7 armor at the start of each of its turns." });
+  if (unit.perk === "frenzied") pills.push({ id: "frenzied", label: unit.might ? `Frenzy +${unit.might}` : "Frenzied", hint: "Its hits grow 2 stronger every turn." });
+  if (unit.perk === "thieving") pills.push({ id: "thieving", label: "Thief", hint: "Steals one of your coins every turn." });
   return pills;
 }
 
@@ -332,6 +350,12 @@ function openTurn(battle, events, first) {
   }
   if (first && me.side === "player" && battle.boons.includes("ironStart")) bolster(me, 12, events);
   if (first && me.side === "player" && me.mods.startArmor) bolster(me, me.mods.startArmor, events);
+  if (first && me.side === "player" && me.mods.startFocus) me.focus = 1;
+  if (me.side === "enemy" && me.perk && me.hp > 0) {
+    if (me.perk === "armored") bolster(me, 7, events);
+    if (me.perk === "frenzied" && !first) me.might += 2;
+    if (me.perk === "thieving") battle.player.stolen = Math.max(battle.player.stolen || 0, 1);
+  }
   battle.purse = Math.max(0, purseFor(battle, me) - (me.stolen || 0));
   me.stolen = 0;
   battle.reflipsLeft = me.side === "player" ? me.mods.reflip || 0 : 0;
@@ -340,9 +364,36 @@ function openTurn(battle, events, first) {
 
 const COIN_LEAN = { sun: ["H", 0.65], moon: ["T", 0.65] };
 
+/** The face that moves the row toward the longest skill ready to fire. */
+export function wantedFace(battle) {
+  const me = battle.player;
+  const ribbon = battle.ribbon;
+  const open = me.skills.filter((skill) => !resting(skill, battle.round) && skill.pattern).sort((a, b) => b.pattern.length - a.pattern.length);
+  for (const skill of open) {
+    const p = skill.pattern;
+    for (let k = Math.min(p.length - 1, ribbon.length); k >= 0; k -= 1) {
+      if (k === 0 || endsWithPattern(ribbon, p.slice(0, k))) {
+        if (p.length - k <= battle.purse) return p[k];
+        break;
+      }
+    }
+  }
+  return null;
+}
+
 function coinFace(battle) {
   const kind = battle.coin || "plain";
   const prev = battle.prevFace;
+  const me = battle.player;
+  if (battle.phase === "player" && me) {
+    if (me.mods.firstFace && battle.flipsThisTurn === 0) return me.mods.firstFace;
+    if (me.mods.echoThird && prev && (battle.flipsThisTurn + 1) % 3 === 0) return prev;
+  }
+  if (kind === "seeker" || kind === "fate") {
+    const want = wantedFace(battle);
+    const odds = kind === "fate" ? 0.72 : 0.6;
+    if (want) return Math.random() < odds ? want : want === "H" ? "T" : "H";
+  }
   if (COIN_LEAN[kind]) {
     const [face, odds] = COIN_LEAN[kind];
     return Math.random() < odds ? face : face === "H" ? "T" : "H";
@@ -387,7 +438,7 @@ export function startBattle(opts) {
     kicker: opts.kicker || "",
     coach: !!opts.coach,
     log: [],
-    stats: { flips: 0, casts: 0, damage: 0, healing: 0, longest: 0, chains: 0 },
+    stats: { flips: 0, casts: 0, damage: 0, healing: 0, longest: 0, chains: 0, combo: 0 },
     castsThisTurn: 0,
     damagingCasts: 0,
     rerollUsed: false,
@@ -411,6 +462,7 @@ export function startBattle(opts) {
     carried: null,
   };
   if (opts.playerMods) player.mods = { ...player.mods, ...opts.playerMods };
+  if (enemy.perk === "armored") enemy.armor = 14;
   log(battle, `${battle.title}. ${player.name} faces ${enemy.name}.`);
   openTurn(battle, null, true);
   battle.intent = pickEnemySkill(battle);
@@ -418,7 +470,7 @@ export function startBattle(opts) {
 }
 
 function readySkills(unit, ribbon, round) {
-  return unit.skills.filter((skill) => !resting(skill, round) && endsWithPattern(ribbon, skill.pattern));
+  return unit.skills.filter((skill) => !resting(skill, round) && fits(unit, ribbon, skill.pattern));
 }
 
 export function availableSkills(battle, unit = active(battle)) {
@@ -668,7 +720,7 @@ export function cast(battle, skillId) {
   const skill = me.skills.find((item) => item.id === skillId);
   const free = me.side === "enemy";
   if (!skill || resting(skill, battle.round)) return { ok: false, events: [] };
-  if (!free && !endsWithPattern(battle.ribbon, skill.pattern)) return { ok: false, events: [] };
+  if (!free && !fits(me, battle.ribbon, skill.pattern)) return { ok: false, events: [] };
   const events = [];
   const hadBleed = !!foe.bleed;
   const even =
@@ -679,6 +731,7 @@ export function cast(battle, skillId) {
   const span = skill.pattern ? skill.pattern.length : 0;
   if (free) battle.intent = null;
   if (!free && span) battle.ribbon.splice(battle.ribbon.length - span, span);
+  if (!free && me.side === "player" && !battle.nextJinxed && (battle.coin === "seeker" || battle.coin === "fate")) prepNext(battle);
   const rest = skill.rest ?? (span >= 4 ? 2 : 1);
   const memory = me.side === "player" && battle.boons.includes("longMemory") && skill.pattern.length >= 4;
   skill.restUntil = battle.round + Math.max(1, rest - (memory ? 1 : 0));
@@ -744,6 +797,22 @@ export function cast(battle, skillId) {
     damage *= me.mods.focusMult || FOCUS_MULT;
     me.focus = 0;
   }
+  if (damage > 0 && me.side === "player") {
+    if (battle.savedHit) {
+      damage += battle.savedHit;
+      battle.savedHit = 0;
+    }
+    if (span >= 5 && me.mods.fiveMult) damage *= me.mods.fiveMult;
+    const combo = battle.castsThisTurn - 1;
+    if (combo > 0) {
+      damage = Math.round(damage * (1 + (me.mods.comboStep || COMBO_STEP) * combo));
+      battle.stats.combo = Math.max(battle.stats.combo || 0, combo + 1);
+      events.push({ type: "combo", target: "enemy", n: combo + 1 });
+    }
+    if (span >= 4) events.push({ type: "big", target: "enemy", span, finisher: combo > 0 });
+    else if (combo >= 2) events.push({ type: "big", target: "enemy", span, finisher: true });
+  }
+  if (damage > 0 && me.side === "enemy" && me.might) damage += me.might;
   if (damage > 0 && me.weak > 0) damage = Math.max(1, Math.round(damage * WEAK_MULT));
   if (damage > 0 && foe.expose > 0) damage = Math.round(damage * (me.mods.exposeMult || EXPOSE_MULT));
 
@@ -786,6 +855,7 @@ export function cast(battle, skillId) {
     battle.secondCutUsed = true;
   }
   if (me.hp > 0 && me.passive === "echo" && skill.pattern.length >= 4 && !battle.shade) battle.shade = true;
+  if (me.hp > 0 && me.side === "player" && me.mods.longRefund && span >= 4) battle.purse += me.mods.longRefund;
   if (me.hp > 0 && me.passive === "shieldwall" && (skill.pattern.includes("HH") || skill.pattern.includes("TT"))) {
     bolster(me, 5, events);
   }
@@ -811,6 +881,7 @@ export function endTurn(battle) {
   }
   if (over(battle)) return { ok: true, events };
   if (me.side === "player" && me.mods.carryFace && battle.ribbon.length) battle.carried = battle.ribbon.slice(-me.mods.carryFace);
+  if (me.side === "player" && me.mods.saveHit && battle.purse > 0) battle.savedHit = (battle.savedHit || 0) + battle.purse * me.mods.saveHit;
   endOwnStatuses(me);
   if (me.side === "player") battle.fateEyeArmed = null;
   battle.phase = me.side === "player" ? "enemy" : "player";

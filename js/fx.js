@@ -199,3 +199,53 @@ export async function spinCoin(coinEl, faceEl, frontSrc, backSrc, finalSrc) {
   coinEl.classList.remove("airborne");
   await anim(coinEl, [{ transform: "scale(1.16)" }, { transform: "scale(.94)" }, { transform: "scale(1)" }], { duration: 160 });
 }
+
+/** A big hit: time slows, coins streak from the row into the foe, the screen jolts.
+ *  Long skills (4+ coins) and combo finishers get it. Five coins get the full show. */
+export async function bigHit({ stage, layer, from, to, span = 4, finisher = false, src }) {
+  if (!stage || !layer) return;
+  const grand = span >= 5 || (finisher && span >= 4);
+  const banner = span >= 5 ? "Five-coin strike!" : finisher ? "Finisher!" : "Big hit!";
+  if (still()) {
+    float(layer, to.x, to.y - 50, banner, "banner");
+    return;
+  }
+  stage.classList.add("slowmo");
+  const veil = document.createElement("div");
+  veil.className = `bighit-veil ${grand ? "grand" : ""}`;
+  layer.appendChild(veil);
+  float(layer, (from.x + to.x) / 2, Math.min(from.y, to.y) + 40, banner, grand ? "banner grand" : "banner");
+  // Coins streak from the row to the foe, one after another.
+  const n = Math.min(10, span * 2);
+  for (let i = 0; i < n; i += 1) {
+    const el = document.createElement("img");
+    el.className = "fly-coin streak";
+    el.src = src;
+    el.style.left = `${from.x}px`;
+    el.style.top = `${from.y}px`;
+    layer.appendChild(el);
+    const wob = (Math.random() - 0.5) * 70;
+    el.animate(
+      [
+        { transform: "translate(-50%,-50%) scale(.5) rotate(0deg)", opacity: 0 },
+        { transform: `translate(calc(-50% + ${(to.x - from.x) * 0.45 + wob}px), calc(-50% + ${(to.y - from.y) * 0.45 - 30}px)) scale(1.2) rotate(360deg)`, opacity: 1, offset: 0.5 },
+        { transform: `translate(calc(-50% + ${to.x - from.x}px), calc(-50% + ${to.y - from.y}px)) scale(.7) rotate(720deg)`, opacity: 1 },
+      ],
+      { duration: 420, delay: i * 38, easing: "cubic-bezier(.5,0,.8,.6)" }
+    ).finished.then(() => el.remove()).catch(() => el.remove());
+  }
+  await wait(420 + n * 38);
+  const ring = document.createElement("i");
+  ring.className = `impact-ring ${grand ? "grand" : ""}`;
+  ring.style.left = `${to.x}px`;
+  ring.style.top = `${to.y}px`;
+  layer.appendChild(ring);
+  setTimeout(() => ring.remove(), 600);
+  particles(layer, to.x, to.y, "hit");
+  particles(layer, to.x, to.y, "gold");
+  if (grand) particles(layer, to.x, to.y, "seal");
+  stage.classList.remove("slowmo");
+  shake(stage, grand ? 14 : 9);
+  setTimeout(() => veil.remove(), 500);
+  await wait(grand ? 160 : 90);
+}

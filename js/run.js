@@ -1,16 +1,35 @@
 /** A run: one hero, three acts, gold that may become marks. Plain data in, plain data out, so it saves. */
 
-import { getCharacter } from "./characters.js?v=461479";
-import { SKILL_OFFERS } from "./catalog.js?v=461479";
-import { getFoe, creaturesAt, scaleFoe, FOES } from "./foes.js?v=461479";
-import { scaleSkill, MAX_SKILL_LEVEL } from "./progress.js?v=461479";
-import { RELICS, getRelic, relicFits, relicTotals, COINS, getCoin } from "./relics.js?v=461479";
-import { makeAct, openLanes, ROWS } from "./map.js?v=461479";
+import { getCharacter } from "./characters.js?v=110003";
+import { SKILL_OFFERS } from "./catalog.js?v=110003";
+import { getFoe, creaturesAt, scaleFoe, FOES } from "./foes.js?v=110003";
+import { scaleSkill, MAX_SKILL_LEVEL } from "./progress.js?v=110003";
+import { RELICS, getRelic, relicFits, relicTotals, COINS, getCoin } from "./relics.js?v=110003";
+import { makeAct, openLanes, ROWS } from "./map.js?v=110003";
 
 export const DECK_MAX = 6;
 export const ACTS = 3;
-export const RATES = { vault: [0.6, 0.8], win: 1, lap: 1, loss: 0.4 };
-const BOSSES = [["slimeKing"], ["warden", "lich"], ["gazer"]];
+export const RATES = { vault: [0.5, 0.68], win: 0.85, lap: 0.85, loss: 0.33 };
+const BOSSES = [["slimeKing", "sporeMother", "ratBaron"], ["warden", "lich", "colossus"], ["gazer", "wraithQueen", "tyrant"]];
+
+/** Ascension: win with a hero to open the next level for that hero. Each level keeps the ones below it. */
+export const ASC_MAX = 5;
+export const ASC_MARKS = 0.15;
+export const ASCENSION = [
+  { level: 0, name: "Standard", text: "The run as it was made." },
+  { level: 1, name: "Sharp Elites", text: "Elites have 15% more health and hit 20% harder." },
+  { level: 2, name: "Lean Purse", text: "Shop wares cost 25% more. Fights pay 15% less gold." },
+  { level: 3, name: "Thick Hides", text: "Every foe has 12% more health." },
+  { level: 4, name: "Short Breath", text: "You recover less after fights, and camps heal less." },
+  { level: 5, name: "Second Phase", text: "Bosses rise again with 30% of their health." },
+];
+/** Elite modifiers. Every elite rolls one. */
+export const ELITE_PERKS = {
+  armored: { name: "Armored", text: "Starts with 14 armor and gains 7 each turn." },
+  splitting: { name: "Splitting", text: "Splits on death: comes back with 45% health." },
+  thieving: { name: "Thieving", text: "Steals one of your coins every turn." },
+  frenzied: { name: "Frenzied", text: "Its hits grow 2 stronger every turn." },
+};
 
 function rint(n, rand = Math.random) {
   return Math.floor(rand() * n);
@@ -50,7 +69,14 @@ export function skillOpen(profile, offer) {
   return !offer.unlock || (profile.unlocked.skills || []).includes(offer.id);
 }
 
+/** The highest Ascension the player has won with any hero. */
+export function ascBest(profile) {
+  return profile?.stats?.ascBest || 0;
+}
+
 export function isUnlocked(profile, relic) {
+  if (relic.kind === "event") return false;
+  if (relic.asc && ascBest(profile) < relic.asc) return false;
   return !relic.unlock || profile.unlocked.relics.includes(relic.id);
 }
 
@@ -60,8 +86,14 @@ function skillPool(profile, run) {
 }
 
 /** Three skills, leaning toward the target build. */
-export function rollSkills(profile, run, count = 3, rand = Math.random) {
-  const pool = skillPool(profile, run);
+export function rollSkills(profile, run, count = 3, rand = Math.random, { minLen = 0 } = {}) {
+  let pool = skillPool(profile, run).filter((o) => o.pattern.length >= minLen);
+  // After the first act, short skills mostly drop out of the offers: long patterns are where runs grow.
+  if (run.act >= 2 && !minLen) {
+    const long = pool.filter((o) => o.pattern.length >= 3);
+    const short = pool.filter((o) => o.pattern.length < 3 && rand() < 0.25);
+    if (long.length >= count) pool = long.concat(short);
+  }
   const lean = shuffle(pool.filter((o) => o.builds.includes(run.target)), rand);
   const rest = shuffle(pool.filter((o) => !o.builds.includes(run.target)), rand);
   const out = [];
@@ -118,7 +150,7 @@ export function starterChoices(profile, heroId, rand = Math.random) {
   return picks.map((r) => r.id);
 }
 
-export function newRun(profile, heroId, starterId, coinId = "plain", rand = Math.random) {
+export function newRun(profile, heroId, starterId, coinId = "plain", rand = Math.random, asc = 0) {
   const hero = getCharacter(heroId);
   const starter = getRelic(starterId);
   const run = {
@@ -134,6 +166,7 @@ export function newRun(profile, heroId, starterId, coinId = "plain", rand = Math
     at: "map",
     keySeen: false,
     challenge: false,
+    asc: Math.max(0, Math.min(ASC_MAX, asc || 0)),
     lap: 0,
     banked: 0,
     bonusMarks: 0,
@@ -158,8 +191,8 @@ export function gainRelic(run, id) {
   run.relics.push(id);
   const r = getRelic(id);
   if (r.run.maxHp) {
-    run.maxHp += r.run.maxHp;
-    run.hp += r.run.maxHp;
+    run.maxHp = Math.max(20, run.maxHp + r.run.maxHp);
+    run.hp = Math.max(1, Math.min(run.maxHp, run.hp + r.run.maxHp));
   }
   if (r.run.rerolls) run.rerollsFree += r.run.rerolls;
 }
@@ -182,7 +215,11 @@ function layerFor(act, row) {
 }
 
 /** Act difficulty: early foes are softer so a run can breathe; act 3 is the printed foe. */
-export const TUNE = { hp: [0.62, 0.68, 0.74], hit: [0.7, 0.72, 0.74], afterFight: 0.22, boss: 0.8 };
+export const TUNE = { hp: [0.88, 0.95, 1.0], hit: [0.94, 0.97, 1.0], afterFight: 0.2, boss: 0.97 };
+
+function ascAt(run, level) {
+  return (run.asc || 0) >= level;
+}
 
 function soften(def, act) {
   const hp = TUNE.hp[act - 1] ?? 1;
@@ -202,6 +239,16 @@ function soften(def, act) {
 }
 
 export function foeFor(run, kind, rand = Math.random) {
+  const out = shapeFoe(run, kind, rand);
+  if (ascAt(run, 3) && kind !== "lap") {
+    out.hp = Math.round(out.hp * 1.12);
+    if (out.rises) out.rises = Math.round(out.rises * 1.12);
+  }
+  if (ascAt(run, 5) && out.boss && !out.rises) out.rises = Math.round(out.hp * 0.3);
+  return out;
+}
+
+function shapeFoe(run, kind, rand) {
   const def = rawFoe(run, kind, rand);
   if (kind === "boss") {
     const soft = soften(def, run.act);
@@ -214,6 +261,19 @@ export function foeFor(run, kind, rand = Math.random) {
       return { ...soft, name: `Fierce ${soft.name}`, boss: true, challenge: true };
     }
     return { ...soft, boss: true };
+  }
+  if (kind === "elite") {
+    const soft = soften(def, run.act);
+    const perks = Object.keys(ELITE_PERKS);
+    const perk = perks[rint(perks.length, rand)];
+    const out = { ...soft, name: `${ELITE_PERKS[perk].name} ${soft.name}`, elite: true, perk };
+    if (perk === "splitting") out.rises = Math.round(out.hp * 0.45);
+    if (ascAt(run, 1)) {
+      out.hp = Math.round(out.hp * 1.15);
+      if (out.rises) out.rises = Math.round(out.rises * 1.15);
+      out.skills = out.skills.map((s) => (s.damage ? { ...s, damage: Math.round(s.damage * 1.2) } : s));
+    }
+    return out;
   }
   if (kind !== "lap") return { ...soften(def, run.act), boss: def.boss, elite: def.elite };
   return def;
@@ -237,7 +297,7 @@ function rawFoe(run, kind, rand) {
   if (kind === "elite") {
     const pool = creaturesAt(Math.min(10, layer + 2));
     const def = scaleFoe(pool[rint(pool.length, rand)], Math.min(10, layer + 2));
-    def.hp = Math.round(def.hp * 1.25);
+    def.hp = Math.round(def.hp * 1.12);
     def.elite = true;
     return def;
   }
@@ -286,13 +346,15 @@ export function enter(run, lane) {
 // ---------- After a fight
 
 export function fightGold(run, kind) {
-  const base = kind === "boss" ? 30 + run.act * 10 : kind === "elite" ? 15 + run.act * 4 : kind === "lap" ? 25 + run.lap * 4 : 6 + run.act * 2;
+  let base = kind === "boss" ? 30 + run.act * 10 : kind === "elite" ? 15 + run.act * 4 : kind === "lap" ? 25 + run.lap * 4 : 6 + run.act * 2;
+  if ((kind === "boss" || kind === "elite") && runTotals(run).run.bigGold) base *= 1 + runTotals(run).run.bigGold / 100;
+  if (ascAt(run, 2)) base *= 0.85;
   return Math.round(base * goldBoost(run));
 }
 
 export function winFight(profile, run, kind, battleHp, rand = Math.random) {
   run.hp = Math.max(1, battleHp);
-  const breath = Math.round(run.maxHp * TUNE.afterFight);
+  const breath = Math.round(run.maxHp * (ascAt(run, 4) ? TUNE.afterFight * 0.6 : TUNE.afterFight));
   run.hp = Math.min(run.maxHp, run.hp + breath);
   const gold = fightGold(run, kind);
   run.gold += gold;
@@ -361,7 +423,7 @@ export function afterReward(run) {
 // ---------- Stops
 
 export function campRest(run) {
-  const pct = 0.3 + (runTotals(run).run.campHeal || 0) / 100;
+  const pct = (ascAt(run, 4) ? 0.2 : 0.3) + (runTotals(run).run.campHeal || 0) / 100;
   const heal = Math.round(run.maxHp * pct);
   run.hp = Math.min(run.maxHp, run.hp + heal);
   return heal;
@@ -374,11 +436,21 @@ export function campTrain(run, index) {
   return true;
 }
 
+export function shopMult(run) {
+  return ascAt(run, 2) ? 1.25 : 1;
+}
+
+export function coinOpen(profile, c) {
+  if (c.asc && ascBest(profile) < c.asc) return false;
+  return c.unlock === 0 || profile.unlocked.coins.includes(c.id);
+}
+
 export function shopStock(profile, run, rand = Math.random) {
-  const skills = rollSkills(profile, run, 3, rand).map((s) => ({ ...s, price: skillPrice(s) }));
-  const relics = rollRelics(profile, run, 3, { rareOdds: 0.4, keystone: run.act >= 2 && rand() < 0.4 }, rand).map((id) => ({ id, price: relicPrice(id) }));
-  const coins = COINS.filter((c) => c.id !== run.coin && (c.unlock === 0 || profile.unlocked.coins.includes(c.id)) && c.id !== "plain");
-  const coin = coins.length ? { id: coins[rint(coins.length, rand)].id, price: 50 } : null;
+  const m = shopMult(run);
+  const skills = rollSkills(profile, run, 3, rand).map((s) => ({ ...s, price: Math.round(skillPrice(s) * m) }));
+  const relics = rollRelics(profile, run, 3, { rareOdds: 0.4, keystone: run.act >= 2 && rand() < 0.4 }, rand).map((id) => ({ id, price: Math.round(relicPrice(id) * m) }));
+  const coins = COINS.filter((c) => c.id !== run.coin && coinOpen(profile, c) && c.id !== "plain");
+  const coin = coins.length ? { id: coins[rint(coins.length, rand)].id, price: Math.round(50 * m) } : null;
   return { skills, relics, coin, sold: [] };
 }
 
@@ -472,6 +544,7 @@ export function chooseChallenge(run, on) {
 /** Older saves may still hold a boss bet or a Gamble Table stop. Refund the one, swap the other. */
 export function migrateRun(run) {
   if (!run) return;
+  if (run.asc == null) run.asc = 0;
   if (run.bet) { run.gold += run.bet; run.bet = 0; }
   if ("bet" in run) delete run.bet;
   for (const row of run.map?.rows || []) for (const n of row) if (n.type === "gamble") n.type = n.lane % 2 ? "forger" : "mint";
@@ -492,6 +565,8 @@ export function settle(run, how) {
     fromGold,
     banked: run.banked,
     bonus: run.bonusMarks,
-    total: fromGold + run.banked + run.bonusMarks,
+    asc: run.asc || 0,
+    ascBonus: Math.round((fromGold + run.banked + run.bonusMarks) * ASC_MARKS * (run.asc || 0)),
+    total: Math.round((fromGold + run.banked + run.bonusMarks) * (1 + ASC_MARKS * (run.asc || 0))),
   };
 }
