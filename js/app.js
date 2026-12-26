@@ -1,23 +1,23 @@
 /** Coinbound: screens, flow and saving. The fight itself lives in battle.js. */
 
-import { CHARACTERS, getCharacter } from "./characters.js?v=110003";
-import { getRelic, getCoin, COINS, HERO_UNLOCKS } from "./relics.js?v=110003";
-import { NODE_INFO, openLanes, ROWS, LANES } from "./map.js?v=110003";
-import * as R from "./run.js?v=110003";
-import * as M from "./meta.js?v=110003";
-import { esc, face, pattern, pic, skillCard, relicCard, relicIcon, coinCard, hpBar, goldTag, marksTag, skillTags } from "./parts.js?v=110003";
-import { icon } from "./icons.js?v=110003";
-import { coinUrl } from "./pixels.js?v=110003";
-import { actName } from "./backdrop.js?v=110003";
-import { mountBattle, onBattleAct, battleActive, unmountBattle, battleKey } from "./battle.js?v=110003";
-import { sfx, setVolume, unlockAudio, setMusic, suspendAudio, resumeAudio } from "./sound.js?v=110003";
-import * as fx from "./fx.js?v=110003";
-import { MAX_SKILL_LEVEL } from "./progress.js?v=110003";
-import * as acct from "./account.js?v=110003";
-import { isApp, readSaved, writeSaved, hideSplash, onBack, onPause } from "./native.js?v=110003";
-import { BUILDS, buildById, discover, DISCOVERY_MARKS, HYBRID_MARKS, keystoneFor } from "./builds.js?v=110003";
-import { SKILL_OFFERS } from "./catalog.js?v=110003";
-import * as EV from "./events.js?v=110003";
+import { CHARACTERS, getCharacter } from "./characters.js?v=110004";
+import { getRelic, getCoin, COINS, HERO_UNLOCKS } from "./relics.js?v=110004";
+import { NODE_INFO, openLanes, ROWS, LANES } from "./map.js?v=110004";
+import * as R from "./run.js?v=110004";
+import * as M from "./meta.js?v=110004";
+import { esc, face, pattern, pic, skillCard, relicCard, relicIcon, coinCard, hpBar, goldTag, marksTag, skillTags } from "./parts.js?v=110004";
+import { icon } from "./icons.js?v=110004";
+import { coinUrl } from "./pixels.js?v=110004";
+import { actName } from "./backdrop.js?v=110004";
+import { mountBattle, onBattleAct, battleActive, unmountBattle, battleKey } from "./battle.js?v=110004";
+import { sfx, setVolume, unlockAudio, setMusic, suspendAudio, resumeAudio } from "./sound.js?v=110004";
+import * as fx from "./fx.js?v=110004";
+import { MAX_SKILL_LEVEL } from "./progress.js?v=110004";
+import * as acct from "./account.js?v=110004";
+import { isApp, readSaved, writeSaved, hideSplash, onBack, onPause } from "./native.js?v=110004";
+import { BUILDS, buildById, discover, DISCOVERY_MARKS, HYBRID_MARKS, keystoneFor } from "./builds.js?v=110004";
+import { SKILL_OFFERS } from "./catalog.js?v=110004";
+import * as EV from "./events.js?v=110004";
 
 /** A build's name shows only once the player has assembled it. */
 function buildName(id) {

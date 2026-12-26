@@ -3,14 +3,14 @@
 import {
   startBattle, rollFace, commitFlip, availableSkills, cast, endTurn, chooseEnemySkill,
   enemyIntent, statusView, skillRestLabel, endsWithPattern, reflipLast, fits, COMBO_STEP, mirrorPattern,
-} from "./engine.js?v=110003";
-import { portrait, coinUrl } from "./pixels.js?v=110003";
-import { backdropUrl, actName } from "./backdrop.js?v=110003";
-import { esc, face, skillInner, goldTag, hpBar } from "./parts.js?v=110003";
-import { sfx, setMusic } from "./sound.js?v=110003";
-import { buzz } from "./native.js?v=110003";
-import * as fx from "./fx.js?v=110003";
-import { battleSetup, mintGold, goldBoost } from "./run.js?v=110003";
+} from "./engine.js?v=110004";
+import { portrait, coinUrl } from "./pixels.js?v=110004";
+import { backdropUrl, actName } from "./backdrop.js?v=110004";
+import { esc, face, skillInner, goldTag, hpBar } from "./parts.js?v=110004";
+import { sfx, setMusic } from "./sound.js?v=110004";
+import { buzz } from "./native.js?v=110004";
+import * as fx from "./fx.js?v=110004";
+import { battleSetup, mintGold, goldBoost } from "./run.js?v=110004";
 
 let B = null; // { battle, root, ctx, lock, acted }
 
@@ -318,10 +318,14 @@ async function doCast(id) {
   update();
   sfx.whoosh();
   await fx.lunge($("you-pic"), -40, 300);
+  const foeBefore = { hp: b.enemy.hp, max: b.enemy.maxHp, armor: b.enemy.armor };
   const res = cast(b, id);
   if (!B) return;
   update();
+  // A big hit lands when its coins arrive, so the foe's bar waits for them.
+  if (res.events.some((ev) => ev.type === "big")) $("foe-hp").innerHTML = hpBar(foeBefore.hp, foeBefore.max, "hp-foe") + (foeBefore.armor ? `<span class="armor-badge">🛡 ${foeBefore.armor}</span>` : "");
   await show(res.events);
+  update();
   if (await checkOver()) return;
   // The turn goes on while there are coins to flip or a skill still fits the row: chain casts for a combo.
   if (b.purse <= 0 && !availableSkills(b).length) {

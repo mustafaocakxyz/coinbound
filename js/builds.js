@@ -2,8 +2,8 @@
  *  so any route into it counts. Names are rewards: they stay hidden until a run assembles the build.
  */
 
-import { liveSkill } from "./run.js?v=110003";
-import { getRelic, relicTotals } from "./relics.js?v=110003";
+import { liveSkill } from "./run.js?v=110004";
+import { getRelic, relicTotals } from "./relics.js?v=110004";
 
 export const BUILDS = [
   { id: "paladin", hero: "warrior", name: "Vampire", blurb: "Every hit drinks. You heal faster than they can hurt you.", need: (k) => k.lifesteal >= 3 },

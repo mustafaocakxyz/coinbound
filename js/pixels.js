@@ -1,9 +1,9 @@
 /** Pixel fighters and coins. Same drawings as the contact sheet. */
 
-import { fighterGrid } from "./cast-alts.js?v=110003";
-import { creatureGrid } from "./creature-art.js?v=110003";
-import { heroGrid } from "./hero-art.js?v=110003";
-import { findFoe } from "./foes.js?v=110003";
+import { fighterGrid } from "./cast-alts.js?v=110004";
+import { creatureGrid } from "./creature-art.js?v=110004";
+import { heroGrid } from "./hero-art.js?v=110004";
+import { findFoe } from "./foes.js?v=110004";
 
 const W = 32;
 const H = 40;

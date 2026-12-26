@@ -1,6 +1,6 @@
 /** 16x16 pixel icons for relics, map stops and coins. One shape per icon, tinted per relic. */
 
-import { drawArt, N as N24, ART } from "./art24.js?v=110003";
+import { drawArt, N as N24, ART } from "./art24.js?v=110004";
 
 const S = 16;
 const INK = [16, 12, 14];
