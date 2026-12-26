@@ -58,11 +58,12 @@ export function shake(el, power = 6) {
   ], { duration: 260 });
 }
 
-export function pulse(el, color = "rgba(240,193,75,.8)") {
+/** A flash when something becomes ready. It leaves the element's own frame and glow alone. */
+export function pulse(el) {
   return anim(el, [
-    { boxShadow: `0 0 0 0 ${color}` },
-    { boxShadow: `0 0 0 12px rgba(0,0,0,0)` },
-  ], { duration: 600, easing: "ease-out" });
+    { filter: "brightness(1.9)", transform: "scale(1.03)" },
+    { filter: "brightness(1)", transform: "scale(1)" },
+  ], { duration: 420, easing: "steps(4, end)" });
 }
 
 export function pop(el) {

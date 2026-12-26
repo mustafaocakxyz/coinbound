@@ -3,9 +3,9 @@
  *  ctx = { run, profile, rand }. An outcome may set ctx.reward to send the run to the reward screen.
  */
 
-import { gainRelic, rollRelics, rollSkills, campTrain, liveSkill, coinOpen } from "./run.js?v=110005";
-import { getRelic, COINS } from "./relics.js?v=110005";
-import { MAX_SKILL_LEVEL } from "./progress.js?v=110005";
+import { gainRelic, rollRelics, rollSkills, campTrain, liveSkill, coinOpen } from "./run.js?v=110007";
+import { getRelic, COINS } from "./relics.js?v=110007";
+import { MAX_SKILL_LEVEL } from "./progress.js?v=110007";
 
 const hurt = (run, n) => {
   run.hp = Math.max(1, run.hp - n);
