@@ -13,6 +13,7 @@ export const NODE_INFO = {
   treasure: { name: "Treasure", hint: "A free relic." },
   mint: { name: "The Mint", hint: "Fuse two skills into one." },
   forger: { name: "The Forger", hint: "Rewrite a skill's coin pattern." },
+  event: { name: "Unknown", hint: "Something waits here. A choice, a price, a prize." },
   boss: { name: "Boss", hint: "The keeper of this act." },
 };
 
@@ -30,10 +31,10 @@ function pick(rand, weights) {
 
 function rowWeights(row, act) {
   if (row === 0) return { fight: 1 };
-  if (row === 1) return { fight: 5, mint: 1.4, forger: 1.4, treasure: 0.8 };
-  if (row === 2) return { fight: 3, shop: 2.2, elite: act > 1 ? 1.6 : 1, treasure: 0.8 };
-  if (row === 3) return { fight: 3, elite: 1.6, mint: 1.3, forger: 1.3, treasure: 0.4 };
-  if (row === 4) return { fight: 2.4, shop: 1.8, treasure: 1.2, elite: 1, camp: 0.8 };
+  if (row === 1) return { fight: 4.4, event: 2, mint: 1.2, forger: 1.2, treasure: 0.6 };
+  if (row === 2) return { fight: 3, shop: 2.2, elite: act > 1 ? 1.6 : 1, event: 1.2, treasure: 0.6 };
+  if (row === 3) return { fight: 3, elite: 1.6, event: 1.6, mint: 1.1, forger: 1.1, treasure: 0.3 };
+  if (row === 4) return { fight: 2.4, shop: 1.6, event: 1.2, treasure: 1, elite: 1.1, camp: 0.8 };
   return { camp: 3, shop: 1.4 };
 }
 

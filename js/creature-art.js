@@ -700,7 +700,18 @@ export function creatureGrid(art) {
   const draw = art && SHAPES[art[0]];
   if (!draw) return null;
   const g = blank();
-  draw(g, art.slice(1));
+  const tints = art.slice(1).filter((t) => t !== "crown");
+  draw(g, tints);
+  if (art.includes("crown")) {
+    // A crown sits on the creature's top edge, wherever that is.
+    let top = 0;
+    let left = FRAME.w;
+    let right = 0;
+    for (let y = 0; y < FRAME.h && !top; y += 1) for (let x = 0; x < FRAME.w; x += 1) if (g[y][x]) top = y;
+    for (let y = top; y < top + 3; y += 1) for (let x = 0; x < FRAME.w; x += 1) if (g[y]?.[x]) { left = Math.min(left, x); right = Math.max(right, x); }
+    const cx = Math.round((left + right) / 2);
+    crown(g, cx, Math.max(4, top - 2), 5);
+  }
   outline(g);
   return g;
 }

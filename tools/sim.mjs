@@ -4,12 +4,14 @@
 import { startBattle, rollFace, commitFlip, availableSkills, cast, endTurn, chooseEnemySkill } from "../js/engine.js?v=218";
 import * as R from "../js/run.js?v=218";
 import { openLanes } from "../js/map.js?v=218";
+import * as E from "../js/events.js?v=218";
 import { freshProfile } from "../js/meta.js?v=218";
 import { RELICS, COINS, getRelic } from "../js/relics.js?v=218";
 
 const N = Number(process.argv[2] || 400);
 const mode = process.argv[3] || "fresh";
 const heroArg = process.argv[4] || "all";
+const ASC = Number(process.argv[5] || 0);
 
 function profileFor() {
   const p = freshProfile();
@@ -52,15 +54,18 @@ function fight(run, foe) {
   while (b.phase === "player" || b.phase === "enemy") {
     if (b.phase === "player") {
       turns += 1;
-      while (b.purse > 0) {
-        commitFlip(b, rollFace(b, "player"));
-        const ready = availableSkills(b);
-        const longest = Math.max(...b.player.skills.map((s) => s.pattern.length));
-        const best = ready.sort((a, c) => score(c, b) - score(a, b))[0];
-        if (best && (b.purse === 0 || best.pattern.length >= Math.min(3, longest) || Math.random() < 0.25)) break;
+      for (let guard = 0; guard < 30 && b.phase === "player"; guard += 1) {
+        if (b.purse > 0) commitFlip(b, rollFace(b, "player"));
+        const ready = availableSkills(b).sort((a, c) => score(c, b) - score(a, b));
+        const open = b.player.skills.filter((s) => !(s.restUntil > b.round));
+        const longest = Math.max(1, ...open.map((s) => s.pattern.length));
+        const best = ready[0];
+        if (best && (b.purse === 0 || best.pattern.length >= Math.min(3, longest) || Math.random() < 0.2)) {
+          cast(b, best.id);
+          continue;
+        }
+        if (b.purse === 0) break;
       }
-      const ready = availableSkills(b).sort((a, c) => score(c, b) - score(a, b));
-      if (ready[0]) cast(b, ready[0].id);
       if (b.phase === "victory" || b.phase === "defeat") break;
       gold += R.mintGold(run, b.purse + b.ribbon.length);
       endTurn(b);
@@ -110,7 +115,7 @@ for (let n = 0; n < N; n += 1) {
   const heroes = heroArg === "all" ? p.unlocked.heroes : [heroArg];
   const hero = heroes[n % heroes.length];
   const starters = R.starterChoices(p, hero);
-  const run = R.newRun(p, hero, starters[0]);
+  const run = R.newRun(p, hero, starters[0], "plain", Math.random, ASC);
   let dead = false;
   let fightTurns = 0;
   while (!dead) {
@@ -145,6 +150,15 @@ for (let n = 0; n < N; n += 1) {
         for (const r of stock.relics) if (run.gold - r.price >= 20) { run.gold -= r.price; R.gainRelic(run, r.id); }
         if (run.hp / run.maxHp < 0.5 && run.gold >= R.SERVICES.heal) { run.gold -= R.SERVICES.heal; run.hp = Math.min(run.maxHp, run.hp + Math.round(run.maxHp * 0.25)); }
         run.at = "map";
+      } else if (type === "event") {
+        run.node.event = E.rollEvent(p, run);
+        const def = E.getEvent(run.node.event.id);
+        const opts = def.options.filter((o) => E.optionState(run, run.node.event, o).ok);
+        const o = opts[Math.floor(Math.random() * opts.length)];
+        const ev = E.chooseEvent(p, run, o.id);
+        out.events = (out.events || 0) + 1;
+        if (ev?.reward) { run.at = "reward"; takeReward(p, run, ev.reward); }
+        run.at = "map";
       } else {
         run.at = "map";
       }
@@ -173,4 +187,5 @@ console.log(`win ${((out.wins / out.runs) * 100).toFixed(1)}%  died in act1 ${ou
 console.log(`marks avg ${avg(out.marks)}  win ${avg(out.marksWin)}  loss-in-act3 ${avg(out.marksLossAct3)}`);
 console.log(`fight turns per run avg ${avg(out.turns)}  keystone owned ${((out.keystone / out.runs) * 100).toFixed(0)}%  seen ${((out.keySeen / out.runs) * 100).toFixed(0)}%`);
 
+console.log(`events/run ${((out.events||0)/out.runs).toFixed(2)}`);
 console.log(Object.entries(loss).sort().map(([k, v]) => `${k}:${avg(v)}(${v.length})`).join(" "));
