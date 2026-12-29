@@ -1,7 +1,7 @@
 /** The profile: marks, what they have opened, settings, and the run underway. Saved on the phone and, when signed in, on the account. */
 
-import { SKILL_OFFERS } from "./catalog.js?v=110011";
-import { RELICS, COINS, HERO_UNLOCKS } from "./relics.js?v=110011";
+import { SKILL_OFFERS } from "./catalog.js?v=110012";
+import { RELICS, COINS, HERO_UNLOCKS } from "./relics.js?v=110012";
 
 /** A web test build keeps its own save, so it never touches the live game's progress. */
 export const SAVE_KEY = typeof window !== "undefined" && window.COINBOUND_TEST ? "coinbound-test-1.1" : "coinbound-v2";
