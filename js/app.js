@@ -1,23 +1,24 @@
 /** Coinbound: screens, flow and saving. The fight itself lives in battle.js. */
 
-import { CHARACTERS, getCharacter } from "./characters.js?v=110011";
-import { getRelic, getCoin, COINS, HERO_UNLOCKS } from "./relics.js?v=110011";
-import { NODE_INFO, openLanes, ROWS, LANES } from "./map.js?v=110011";
-import * as R from "./run.js?v=110011";
-import * as M from "./meta.js?v=110011";
-import { esc, face, pattern, pic, skillCard, relicCard, relicIcon, coinCard, hpBar, goldTag, marksTag, skillTags } from "./parts.js?v=110011";
-import { icon } from "./icons.js?v=110011";
-import { coinUrl } from "./pixels.js?v=110011";
-import { actName } from "./backdrop.js?v=110011";
-import { mountBattle, onBattleAct, battleActive, unmountBattle, battleKey } from "./battle.js?v=110011";
-import { sfx, setVolume, unlockAudio, setMusic, suspendAudio, resumeAudio } from "./sound.js?v=110011";
-import * as fx from "./fx.js?v=110011";
-import { MAX_SKILL_LEVEL } from "./progress.js?v=110011";
-import * as acct from "./account.js?v=110011";
-import { isApp, localOnly, testBuild, readSaved, writeSaved, hideSplash, onBack, onPause } from "./native.js?v=110011";
-import { BUILDS, buildById, discover, DISCOVERY_MARKS, HYBRID_MARKS, keystoneFor } from "./builds.js?v=110011";
-import { SKILL_OFFERS } from "./catalog.js?v=110011";
-import * as EV from "./events.js?v=110011";
+import { CHARACTERS, getCharacter } from "./characters.js?v=110012";
+import { getRelic, getCoin, COINS, HERO_UNLOCKS } from "./relics.js?v=110012";
+import { NODE_INFO, openLanes, ROWS, LANES } from "./map.js?v=110012";
+import * as R from "./run.js?v=110012";
+import * as M from "./meta.js?v=110012";
+import { esc, face, pattern, pic, skillCard, relicCard, relicIcon, coinCard, hpBar, goldTag, marksTag, skillTags } from "./parts.js?v=110012";
+import { icon } from "./icons.js?v=110012";
+import { coinUrl } from "./pixels.js?v=110012";
+import { actName } from "./backdrop.js?v=110012";
+import { mountBattle, onBattleAct, battleActive, unmountBattle, battleKey } from "./battle.js?v=110012";
+import { sfx, setVolume, unlockAudio, setMusic, suspendAudio, resumeAudio } from "./sound.js?v=110012";
+import * as fx from "./fx.js?v=110012";
+import { MAX_SKILL_LEVEL } from "./progress.js?v=110012";
+import * as acct from "./account.js?v=110012";
+import { isApp, localOnly, testBuild, readSaved, writeSaved, hideSplash, onBack, onPause } from "./native.js?v=110012";
+import { BUILDS, buildById, discover, DISCOVERY_MARKS, HYBRID_MARKS, keystoneFor } from "./builds.js?v=110012";
+import { SKILL_OFFERS } from "./catalog.js?v=110012";
+import * as EV from "./events.js?v=110012";
+import { wideLayout } from "./battle-wide.js?v=110012";
 
 /** A build's name shows only once the player has assembled it. */
 function buildName(id) {
@@ -101,7 +102,15 @@ function go(screen, t = {}) {
   render();
 }
 
+/** Landscape (a phone turned sideways, or ?layout=wings on a computer) lays every screen out wide. */
+function land() {
+  const on = !!wideLayout();
+  document.documentElement.classList.toggle("land", on);
+  return on;
+}
+
 function render() {
+  land();
   if (battleActive() && S.screen === "battle") {
     renderSheet();
     return;
@@ -112,7 +121,7 @@ function render() {
   const scroller = app().querySelector("[data-scroll-to]");
   if (scroller) {
     const target = scroller.querySelector(scroller.dataset.scrollTo);
-    if (target) target.scrollIntoView({ block: "center" });
+    if (target) target.scrollIntoView({ block: "center", inline: "center" });
   }
 }
 
@@ -224,8 +233,11 @@ function screenHome() {
       ${testBuild() ? `<span class="test-chip">1.1 test</span>` : ""}
       <button class="icon-btn" data-act="menu" aria-label="Menu">☰</button>
     </div>
+    <div class="lcol home-l">
     <div class="logo-block">${logo()}<p class="tagline">A roguelite of coin flips and builds.</p></div>
     <div class="home-heroes">${heroes}</div>
+    </div>
+    <div class="lcol home-r">
     ${p.legacy ? `<p class="gift">Your old heroes left you ${p.legacy} marks. Spend them on unlocks.</p>` : ""}
     <div class="stack home-actions">
       ${r ? `<button class="btn btn-gold btn-block btn-lg" data-act="continue">Continue run<small>${esc(getCharacter(r.hero).name)} · ${esc(actName(r.act))}</small></button>` : `<button class="btn btn-gold btn-block btn-lg" data-act="new-run">New run</button>`}
@@ -235,6 +247,7 @@ function screenHome() {
       </div>
     </div>
     <p class="home-stats">Runs ${p.stats.runs} · Wins ${p.stats.wins} · Best ${p.stats.bestAct ? `act ${p.stats.bestAct}` : "—"}</p>
+    </div>
   </div>`;
 }
 
@@ -256,6 +269,7 @@ function screenHeroes() {
   const builds = `${found.map((b) => `<span class="tag build">${esc(b.name)}</span>`).join("")}<span class="tag">${found.length}/${mine.length} builds found</span>`;
   return `<div class="screen pick">
     <div class="pick-head"><button class="btn btn-ghost" data-act="home">Back</button><p class="kicker">Choose a hero</p><span></span></div>
+    <div class="lbody pk-body"><div class="lcol pk-l">
     <div class="reel">
       <button class="reel-arrow" data-act="hero-prev" aria-label="Previous">‹</button>
       <span class="reel-pic ${open ? "" : "locked"}">${pic(def.id, "xl")}</span>
@@ -264,13 +278,16 @@ function screenHeroes() {
     <div class="dots">${dots}</div>
     <h2 class="center">${esc(def.name)}</h2>
     <p class="center muted">${def.hp} health · ${def.purse} flips a turn</p>
+    </div><div class="lcol pk-r"><div class="lscroll">
     ${def.passive?.name ? `<p class="passive"><b>${esc(def.passive.name)}.</b> ${esc(def.passive.text)}</p>` : ""}
     ${open ? ascPicker(def.id) : ""}
     <div class="skill-list">${def.skills.map((s) => skillCard(s)).join("")}</div>
     <p class="center muted small">${builds}</p>
+    </div>
     <div class="pick-foot">
       ${open ? `<button class="btn btn-gold btn-block" data-act="hero-ok">Play ${esc(def.name)}</button>` : `<button class="btn btn-block" data-act="unlocks">${icon("lock")} Unlock for ${HERO_UNLOCKS[def.id]} marks</button>`}
     </div>
+    </div></div>
   </div>`;
 }
 
@@ -320,7 +337,7 @@ function screenCoinPick() {
   const cards = coinsOpen().map((c) => coinCard(c.id, { act: "coin-pick", data: `data-id="${c.id}"`, cls: S.t.coin === c.id ? "on" : "" })).join("");
   return `<div class="screen pick">
     <div class="pick-head"><button class="btn btn-ghost" data-act="back-starter">Back</button><p class="kicker">Choose your coin</p><span></span></div>
-    <div class="stack">${cards}</div>
+    <div class="stack coins">${cards}</div>
     <div class="pick-foot"><button class="btn btn-gold btn-block" data-act="begin">Begin the run</button></div>
   </div>`;
 }
@@ -332,20 +349,26 @@ function screenMap() {
   const lanes = openLanes(r.map, r.pos);
   const bossReady = R.bossReady(r);
   const rows = [];
-  const W = 300;
+  // Upright the path climbs; sideways it runs left to right, sized to the room there is.
+  const wide = land();
+  const box = app().getBoundingClientRect();
+  const side = Math.min(206, Math.max(160, box.width * 0.22));
+  const colW = wide ? Math.max(60, Math.min(124, (box.width - side - 10 - 2 * 16 - 100 - 8) / ROWS)) : 0;
+  const laneH = wide ? Math.max(60, Math.min(104, (box.height - 36 - 24 - 84 - 10) / (LANES - 1))) : 0;
+  const W = wide ? colW * ROWS + 100 : 300;
   const rowH = 74;
-  const H = rowH * (ROWS + 1) + 40;
-  const x = (lane) => 50 + lane * ((W - 100) / (LANES - 1));
-  const y = (row) => H - 40 - row * rowH;
+  const H = wide ? laneH * (LANES - 1) + 84 : rowH * (ROWS + 1) + 40;
+  const px = (row, lane) => (wide ? 50 + row * colW : 50 + lane * ((W - 100) / (LANES - 1)));
+  const py = (row, lane) => (wide ? 42 + lane * laneH : H - 40 - row * rowH);
   const lines = [];
   r.map.rows.forEach((row, ri) =>
     row.forEach((node) => {
       const nexts = ri < ROWS - 1 ? node.next : [0, 1, 2].includes(node.lane) ? [1] : [];
       for (const l of nexts) {
-        const ty = ri < ROWS - 1 ? y(ri + 1) : y(ROWS);
-        const tx = ri < ROWS - 1 ? x(l) : x(1);
+        const ty = ri < ROWS - 1 ? py(ri + 1, l) : py(ROWS, 1);
+        const tx = ri < ROWS - 1 ? px(ri + 1, l) : px(ROWS, 1);
         const walked = r.pos && r.trail?.some((t) => t.row === ri && t.lane === node.lane) && ((ri < ROWS - 1 && r.trail.some((t) => t.row === ri + 1 && t.lane === l)) || ri === ROWS - 1);
-        lines.push(`<line x1="${x(node.lane)}" y1="${y(ri)}" x2="${tx}" y2="${ty}" class="${walked ? "walked" : ""}"/>`);
+        lines.push(`<line x1="${px(ri, node.lane)}" y1="${py(ri, node.lane)}" x2="${tx}" y2="${ty}" class="${walked ? "walked" : ""}"/>`);
       }
     })
   );
@@ -354,22 +377,25 @@ function screenMap() {
       const here = r.pos && r.pos.row === ri && r.pos.lane === node.lane;
       const visited = r.trail?.some((t) => t.row === ri && t.lane === node.lane);
       const open = !bossReady && ri === (r.pos ? r.pos.row + 1 : 0) && lanes.includes(node.lane);
-      rows.push(`<button class="node ${node.type} ${open ? "open" : ""} ${here ? "here" : ""} ${visited ? "visited" : ""}" style="left:${x(node.lane)}px;top:${y(ri)}px" ${open ? `data-act="enter" data-lane="${node.lane}"` : "disabled"} aria-label="${NODE_INFO[node.type].name}">${icon(node.type)}</button>`);
+      rows.push(`<button class="node ${node.type} ${open ? "open" : ""} ${here ? "here" : ""} ${visited ? "visited" : ""}" style="left:${px(ri, node.lane)}px;top:${py(ri, node.lane)}px" ${open ? `data-act="enter" data-lane="${node.lane}"` : "disabled"} aria-label="${NODE_INFO[node.type].name}">${icon(node.type)}</button>`);
     })
   );
-  rows.push(`<button class="node boss ${bossReady ? "open" : ""}" style="left:${x(1)}px;top:${y(ROWS)}px" ${bossReady ? `data-act="boss"` : "disabled"} aria-label="Boss">${icon("boss")}</button>`);
+  rows.push(`<button class="node boss ${bossReady ? "open" : ""}" style="left:${px(ROWS, 1)}px;top:${py(ROWS, 1)}px" ${bossReady ? `data-act="boss"` : "disabled"} aria-label="Boss">${icon("boss")}</button>`);
   const legend = ["fight", "elite", "event", "shop", "camp", "treasure", "mint", "forger"].map((t) => `<span>${icon(t)}${NODE_INFO[t].name}</span>`).join("");
   return `<div class="screen map">
     ${runBar()}
+    <div class="lbody map-body"><div class="lcol map-side">
     <div class="map-head"><p class="kicker">Act ${r.act} of ${R.ACTS}</p><h2>${esc(actName(r.act))}</h2>${r.builds?.length ? `<p class="small muted">Build: ${r.builds.map((id) => `<b class="build-name">${esc(buildById(id).name)}</b>`).join(" + ")}</p>` : ""}</div>
+    <div class="map-foot">${bossReady ? `<button class="btn btn-gold btn-block" data-act="boss">Face the boss</button>` : `<p class="small muted center">Tap a glowing stop.</p>`}
+      <details class="legend" ${wide ? "open" : ""}><summary>Map key</summary><div>${legend}</div></details>
+    </div>
+    </div>
     <div class="map-scroll" data-scroll-to=".node.open, .node.here">
       <div class="map-board" style="height:${H}px;width:${W}px">
         <svg width="${W}" height="${H}" class="map-lines">${lines.join("")}</svg>
         ${rows.join("")}
       </div>
     </div>
-    <div class="map-foot">${bossReady ? `<button class="btn btn-gold btn-block" data-act="boss">Face the boss</button>` : `<p class="small muted center">Tap a glowing stop.</p>`}
-      <details class="legend"><summary>Map key</summary><div>${legend}</div></details>
     </div>
   </div>`;
 }
@@ -388,8 +414,9 @@ function screenReward() {
       <div class="skill-list">${r.skills.map((e, i) => skillCard(R.liveSkill(e), { level: e.level, act: "replace", data: `data-i="${i}"` })).join("")}</div>
       <button class="btn btn-ghost btn-block" data-act="replace-cancel">Keep my deck</button>`;
   } else {
-    if (!relicDone) body += `<h3>Choose a relic</h3><div class="stack">${w.relics.map((id) => relicCard(id, { act: "take-relic", data: `data-id="${id}"` })).join("")}</div><button class="text-link" data-act="skip-relic">Skip</button>`;
-    if (!skillDone) body += `<h3>Choose a skill</h3><div class="skill-list">${w.skills.map((s, i) => skillCard(s.base, { act: "take-skill", data: `data-i="${i}"`, cls: s.base.build === r.target ? "lean" : "" })).join("")}</div><button class="text-link" data-act="skip-skill">Skip, take 10 gold</button>`;
+    if (!relicDone) body += `<section class="rw-part"><h3>Choose a relic</h3><div class="stack">${w.relics.map((id) => relicCard(id, { act: "take-relic", data: `data-id="${id}"` })).join("")}</div><button class="text-link" data-act="skip-relic">Skip</button></section>`;
+    if (!skillDone) body += `<section class="rw-part"><h3>Choose a skill</h3><div class="skill-list">${w.skills.map((s, i) => skillCard(s.base, { act: "take-skill", data: `data-i="${i}"`, cls: s.base.build === r.target ? "lean" : "" })).join("")}</div><button class="text-link" data-act="skip-skill">Skip, take 10 gold</button></section>`;
+    if (!relicDone || !skillDone) body = `<div class="rw-parts">${body}</div>`;
     if (skillDone && relicDone) body += `<button class="btn btn-gold btn-block" data-act="reward-done">Onward</button>`;
   }
   const title = w.kind === "boss" ? "The keeper falls" : w.kind === "elite" ? "Elite defeated" : w.kind === "event" ? "The hermit's scrolls" : "Victory";
@@ -425,9 +452,11 @@ function screenShop() {
     ${runBar()}
     <div class="scroll">
       ${stopHead("shop", "Spend now, or keep gold to cash out later.")}
-      ${skillRows ? `<h3>Skills</h3><div class="skill-list">${skillRows}</div>` : ""}
-      ${relicRows ? `<h3>Relics</h3><div class="stack">${relicRows}</div>` : ""}
-      ${coin ? `<h3>A coin</h3>${coin}` : ""}
+      <div class="shop-cols">
+      ${skillRows ? `<section><h3>Skills</h3><div class="skill-list">${skillRows}</div></section>` : ""}
+      ${relicRows || coin ? `<section>${relicRows ? `<h3>Relics</h3><div class="stack">${relicRows}</div>` : ""}
+      ${coin ? `<h3>A coin</h3>${coin}` : ""}</section>` : ""}
+      <section>
       <h3>Services</h3>
       <div class="services">
         <button class="btn" data-act="svc-heal" ${r.gold < R.SERVICES.heal || r.hp >= r.maxHp ? "disabled" : ""}>Heal 25%<small>${R.SERVICES.heal} gold</small></button>
@@ -435,7 +464,9 @@ function screenShop() {
         <button class="btn" data-act="svc-reroll" ${reroll !== "free" && r.gold < reroll ? "disabled" : ""}>Restock<small>${reroll === "free" ? "free" : `${reroll} gold`}</small></button>
       </div>
       ${S.t.remove ? `<h3>Remove which?</h3><div class="skill-list">${r.skills.map((e, i) => skillCard(R.liveSkill(e), { level: e.level, act: "remove-skill", data: `data-i="${i}"` })).join("")}</div>` : ""}
-      <button class="btn btn-gold btn-block" data-act="leave">Leave</button>
+      <button class="btn btn-gold btn-block shop-leave" data-act="leave">Leave</button>
+      </section>
+      </div>
     </div>
   </div>`;
 }
@@ -459,7 +490,7 @@ function screenCamp() {
   return `<div class="screen camp">${runBar()}<div class="scroll">
     ${stopHead("camp", "The fire is warm. Choose one.")}
     <div class="campfire">${icon("camp")}</div>
-    <div class="stack">
+    <div class="stack camp-acts">
       <button class="btn btn-block btn-lg" data-act="rest" ${r.hp >= r.maxHp ? "disabled" : ""}>Rest<small>Heal ${heal} health</small></button>
       <button class="btn btn-block btn-lg" data-act="camp-train">Train<small>Improve one skill</small></button>
     </div>
@@ -537,14 +568,14 @@ function screenEvent() {
       })
       .join("")}</div>`;
   }
-  return `<div class="screen event">${runBar()}<div class="scroll">
+  return `<div class="screen event">${runBar()}<div class="scroll ev-wrap">
     <div class="ev-card">
       <div class="ev-art">${icon(`ev-${def.icon}`)}</div>
       <p class="kicker">Unknown stop</p>
       <h2>${esc(def.title)}</h2>
       <p class="ev-text">${esc(def.text)}</p>
     </div>
-    ${body}
+    <div class="ev-side">${body}</div>
   </div></div>`;
 }
 
@@ -595,8 +626,9 @@ function screenEnd() {
   const s = S.t.summary;
   const title = { won: "Victory", lap: "A legend's lap", left: "Cashed out", lost: "Fallen" }[s.how];
   return `<div class="screen end centered">
-    <h2 class="center">${title}</h2>
-    <span class="end-pic">${pic(S.t.hero, "xl")}</span>
+    <div class="lcol end-l"><h2 class="center">${title}</h2>
+    <span class="end-pic">${pic(S.t.hero, "xl")}</span></div>
+    <div class="lcol end-r">
     <div class="ledger">
       <p><span>Gold carried</span><b>${s.gold}</b></p>
       <p><span>Turned into marks at</span><b>${Math.round(s.rate * 100)}%</b></p>
@@ -610,6 +642,7 @@ function screenEnd() {
     <div class="stack">
       <button class="btn btn-gold btn-block" data-act="unlocks">Spend marks</button>
       <button class="btn btn-block" data-act="home">Home</button>
+    </div>
     </div>
   </div>`;
 }
@@ -1118,6 +1151,21 @@ export async function boot() {
   });
   setVolume(S.profile.settings);
   S.screen = S.profile.authSeen ? "home" : "auth";
+  let wasLand = land();
+  const relayout = () => {
+    if (land() === wasLand) return;
+    wasLand = !wasLand;
+    if (!battleActive()) render();
+  };
+  matchMedia("(orientation: landscape) and (max-height: 560px)").addEventListener("change", relayout);
+  let sizeTimer = null;
+  window.addEventListener("resize", () => {
+    clearTimeout(sizeTimer);
+    sizeTimer = setTimeout(() => {
+      // The sideways map is drawn to fit the screen, so it is redrawn when the window changes size.
+      if (!battleActive() && S.screen === "run" && run()?.at === "map" && land() && !S.sheet) render();
+    }, 160);
+  });
   render();
   hideSplash();
   settleAccount().then(() => {

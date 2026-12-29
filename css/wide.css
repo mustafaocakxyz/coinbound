@@ -2,7 +2,6 @@
  *  .wings - skills on both sides of the arena, three per wing (thumbs on both sides)
  *  .deck  - the arena on the left, a 2x3 skill deck on the right (one-handed right thumb) */
 
-#app:has(.battle.wide) { width: 100%; }
 
 .battle.wide {
   display: grid;
@@ -134,3 +133,165 @@
 .tip-pat .face { width: 14px; height: 14px; }
 .tip::after { content: ""; position: absolute; left: calc(var(--ax, 50%) - 6px); bottom: -8px; border: 6px solid transparent; border-top-color: #f2b53c; border-bottom: 0; }
 .tip.below::after { bottom: auto; top: -8px; border: 6px solid transparent; border-bottom-color: #f2b53c; border-top: 0; }
+
+
+/* =====================================================================
+ * Landscape for every other screen. <html class="land"> is set whenever the
+ * fight uses its wide layout: a phone turned sideways, or ?layout=wings.
+ * The wrappers below do nothing upright, so the portrait game is unchanged.
+ * ===================================================================== */
+.lcol, .lbody, .lscroll { display: contents; }
+html:not(.land) .map-foot { order: 1; }
+.ev-side { display: flex; flex-direction: column; gap: 10px; }
+
+.land #app { width: 100%; height: 100dvh; border-radius: 0; box-shadow: none; }
+/* On a big computer screen the game shows as a phone turned sideways. */
+@media (min-height: 561px) {
+  .land body { display: grid; place-items: center; background: radial-gradient(ellipse at 50% 40%, #1d2638 0%, #05070a 65%); }
+  .land #app { width: min(calc(100vw - 32px), 960px); height: min(calc(100dvh - 32px), 444px); border-radius: 26px; box-shadow: 0 0 0 1px rgba(255,255,255,.07), 0 40px 90px rgba(0,0,0,.55); }
+}
+
+.land .screen:not(.battle) {
+  padding: calc(8px + var(--safe-t)) max(16px, env(safe-area-inset-right)) calc(8px + var(--safe-b)) max(16px, env(safe-area-inset-left));
+  gap: 8px;
+}
+.land .scroll { padding: 2px 16px 14px; gap: 8px; }
+.land h3 { margin: 8px 0 4px; }
+.land .lcol { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; }
+.land .lbody { display: grid; flex: 1; min-height: 0; gap: 18px; }
+.land .lscroll { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; flex: 1; min-height: 0; padding: 2px 6px 8px 2px; }
+.land .runbar { min-height: 36px; }
+.land .rb-hero { flex: 0 1 380px; }
+.land .runbar .pic.xs { height: 34px; width: 28px; }
+.land .runbar .rb-relics { margin-left: auto; max-width: none; flex: none; }
+/* A starting relic shown outside the starter pick reads like any other relic. */
+.relic-card.starter { flex-direction: row; align-items: center; border-radius: 12px; }
+.land .pick-head { min-height: 36px; }
+
+/* Cards sit side by side instead of in one long column. */
+.land :is(.scroll, .lscroll, .panel) .skill-list,
+.land :is(.scroll, .lscroll, .panel) .stack:has(> .relic-card, > .book-card),
+.land .stack.coins {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(262px, 100%), 1fr)); gap: 8px; align-items: stretch;
+}
+.land .skill-card, .land .relic-card { width: auto; margin: 2px; }
+
+/* ---------- Title and sign-in */
+.land .home { flex-direction: row; align-items: center; justify-content: center; gap: clamp(20px, 5vw, 60px); padding-top: calc(44px + var(--safe-t)); }
+.land .home-top { top: calc(8px + var(--safe-t)); left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right)); }
+.land .home-l { flex: 1 1 0; max-width: 470px; align-items: center; justify-content: center; }
+.land .home-r { flex: 0 1 360px; justify-content: center; }
+.land .home-r .home-actions { margin: 0; }
+.land .logo-block { margin: 0 0 6px; gap: 4px; }
+.land .logo { font-size: clamp(28px, 4.2vw, 40px); }
+.land .home-heroes { height: clamp(92px, 30vh, 146px); }
+.land .home-heroes .pic.md { height: clamp(86px, 28vh, 132px); width: calc(clamp(86px, 28vh, 132px) * .68); }
+.land .gift { font-size: 13px; text-align: center; }
+.land .auth { flex-direction: row; align-items: center; gap: clamp(24px, 6vw, 64px); }
+.land .auth .stack { width: min(340px, 46%); }
+.land .auth .back { position: absolute; top: 10px; left: 16px; }
+
+/* ---------- Hero pick: the hero on the left, the kit on the right */
+.land .pick { overflow: hidden; }
+.land .pk-body { grid-template-columns: minmax(210px, 34%) minmax(0, 1fr); }
+.land .pk-l { justify-content: center; align-items: center; gap: 6px; }
+.land .pk-l h2 { font-size: 20px; }
+.land .reel-pic .pic.xl { height: clamp(108px, 38vh, 172px); width: calc(clamp(108px, 38vh, 172px) * .8); }
+.land .pk-r .pick-foot { margin: 0; padding: 0; width: 100%; }
+.land .pk-r .passive { margin: 0; }
+.land .pick-foot { margin-top: auto; align-self: center; width: min(360px, 100%); padding-top: 0; }
+
+/* Starting relic and coin: the choices in one row */
+.land .starters { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; flex: 1; align-content: center; }
+.land .starters .relic-card.starter { flex-direction: column; justify-content: center; text-align: center; padding: 16px 12px; height: 100%; gap: 8px; }
+.land .starters .relic-card.starter .rc-body { align-items: center; }
+.land .pick > p.center { margin-top: -4px; }
+.land .stack.coins { flex: 1; align-content: center; }
+
+/* ---------- Map: the path runs left to right, the act and key beside it */
+.land .map-body { grid-template-columns: clamp(160px, 22vw, 206px) minmax(0, 1fr); gap: 10px; }
+.land .map-side { justify-content: center; gap: 12px; padding: 4px 0; }
+.land .map-head { text-align: left; display: flex; flex-direction: column; gap: 2px; }
+.land .map-head h2 { font-size: 19px; }
+.land .map-foot { gap: 10px; }
+.land .map-foot > p { text-align: left; }
+.land .legend summary { text-align: left; }
+.land .legend div { grid-template-columns: 1fr 1fr; gap: 4px 8px; font-size: 11px; }
+.land .legend .ico { width: 18px; height: 18px; }
+.land .map-scroll { margin: 0; overflow: auto; align-items: center; justify-content: safe center; border-radius: 16px; background: radial-gradient(ellipse at 50% 50%, rgba(255,255,255,.045), rgba(255,255,255,.01) 75%); box-shadow: inset 0 0 0 1px rgba(255,255,255,.05); }
+.land .map-board { margin: auto; }
+
+/* ---------- After a fight: relic choice and skill choice side by side */
+.land .scroll > h2.center { font-size: 20px; }
+.land .rw-parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 6px 18px; align-items: start; }
+.land .rw-part { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.land .rw-parts:has(.rw-part + .rw-part) .rw-part :is(.stack, .skill-list) { grid-template-columns: 1fr; }
+.land .reward .scroll > .btn-block, .land :is(.mint, .forger, .camp) .scroll > .btn-block { align-self: center; width: min(360px, 100%); }
+
+/* ---------- Shop: skills | relics and coin | services */
+.land .shop-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; align-items: start; }
+.land .shop-cols section { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.land .shop-cols :is(.skill-list, .stack) { grid-template-columns: 1fr; }
+.land .shop-leave { margin-top: 8px; }
+.land .stop-head { margin: 0; }
+.land .stop-head .ico { width: 36px; height: 36px; }
+.land .stop-head h2 { font-size: 20px; }
+
+/* ---------- Campfire: the fire beside the two choices */
+.land .camp .scroll:has(> .campfire) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 380px); grid-template-rows: auto 1fr; align-items: center; column-gap: 28px; }
+.land .camp .scroll > .stop-head { grid-column: 1 / -1; }
+.land .campfire { padding: 0; }
+.land .campfire .ico { width: clamp(80px, 30vh, 130px); height: clamp(80px, 30vh, 130px); }
+
+/* ---------- Boss challenge, vault, victory: the words left, the choices right */
+.land :is(.challenge, .vault, .victory) .scroll { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 360px); column-gap: 32px; row-gap: 10px; align-content: center; align-items: center; }
+.land :is(.challenge, .vault, .victory) .scroll > :not(.stack) { grid-column: 1; }
+.land :is(.challenge, .vault, .victory) .scroll > .stack { grid-column: 2; grid-row: 1 / span 5; }
+.land :is(.challenge, .vault, .victory) .scroll > :is(h2, p) { text-align: left; }
+.land :is(.challenge, .vault, .victory) .stop-head { justify-content: flex-start; }
+.land .vault-sum { justify-content: flex-start; }
+
+/* ---------- Events: the story left, the options right */
+.land .ev-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 1fr); column-gap: 20px; align-items: center; align-content: center; }
+.land .ev-card { margin: 0; padding: 10px 14px; }
+.land .ev-art { width: clamp(64px, 22vh, 100px); height: clamp(64px, 22vh, 100px); }
+.land .ev-art .ico { width: 86%; height: 86%; }
+.land .ev-text { font-size: 13px; }
+.land .ev-side { gap: 8px; }
+
+/* ---------- End of a run: the hero left, the ledger right */
+.land .end { flex-direction: row; align-items: stretch; justify-content: center; gap: clamp(20px, 5vw, 56px); }
+.land .end-l { justify-content: center; }
+.land .end-r { justify-content: safe center; overflow-y: auto; padding: 2px 4px; }
+.land .end-l { align-items: center; flex: none; }
+.land .end-r { width: min(440px, 56%); gap: 8px; }
+.land .end-pic .pic.xl { height: clamp(110px, 42vh, 180px); width: calc(clamp(110px, 42vh, 180px) * .79); }
+.land .ledger { gap: 5px; padding: 10px 12px; font-size: 14px; }
+.land .end-r .stack { gap: 8px; }
+
+/* ---------- Unlocks and builds: two or three columns */
+.land .unlocks .scroll > p.small { max-width: 720px; }
+
+/* ---------- Menus and the deck: a centered card instead of a sheet from the bottom */
+.land .sheet { align-items: center; justify-content: center; }
+.land .sheet .panel { width: min(700px, calc(100% - 40px)); max-height: calc(100% - 24px); border-radius: 18px; border: 1px solid var(--line-2); padding: 14px 16px; }
+
+/* Small phones (iPhone SE, 8): trim a little more height */
+@media (max-height: 400px) {
+  .land .logo { font-size: 28px; }
+  .land .tagline { font-size: 12px; }
+  .land .home .btn-lg { min-height: 50px; }
+  .land .home-row .btn { min-height: 54px; }
+  .land .home-stats { font-size: 12px; }
+  .land .btn { min-height: 44px; }
+  .land .btn-lg { min-height: 50px; font-size: 15px; }
+  .land .map-head h2 { font-size: 16px; }
+  .land .legend .ico { width: 16px; height: 16px; }
+  .land .node:not(.boss) { width: 42px; height: 42px; }
+  .land .node:not(.boss) .ico { width: 30px; height: 30px; }
+  .land .node.boss { width: 54px; height: 54px; }
+  .land .node.boss .ico { width: 42px; height: 42px; }
+  .land .ledger { font-size: 13px; gap: 3px; padding: 8px 10px; }
+  .land .asc-open { padding: 6px 10px; }
+  .land .end-r .btn { min-height: 40px; }
+}

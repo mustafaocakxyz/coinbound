@@ -1,12 +1,12 @@
 /** The landscape fight screen: hero and foe face each other in a wide arena, skills sit on the wings,
  *  and every effect is an icon with a number. Tap or hover anything with an icon for the full text. */
 
-import { portrait, coinUrl } from "./pixels.js?v=110011";
-import { backdropUrl, actName } from "./backdrop.js?v=110011";
-import { esc, face, goldTag, skillDesc } from "./parts.js?v=110011";
-import { icon, relicIconTag } from "./icons.js?v=110011";
-import { statusView, enemyIntent, skillRestLabel } from "./engine.js?v=110011";
-import { getRelic, COINS } from "./relics.js?v=110011";
+import { portrait, coinUrl } from "./pixels.js?v=110012";
+import { backdropUrl, actName } from "./backdrop.js?v=110012";
+import { esc, face, goldTag, skillDesc } from "./parts.js?v=110012";
+import { icon, relicIconTag } from "./icons.js?v=110012";
+import { statusView, enemyIntent, skillRestLabel } from "./engine.js?v=110012";
+import { getRelic, COINS } from "./relics.js?v=110012";
 
 /** Landscape on a phone, or asked for with ?layout=wide / ?layout=deck. */
 export function wideLayout() {
