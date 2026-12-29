@@ -3,14 +3,15 @@
 import {
   startBattle, rollFace, commitFlip, availableSkills, cast, endTurn, chooseEnemySkill,
   enemyIntent, statusView, skillRestLabel, endsWithPattern, reflipLast, fits, COMBO_STEP, mirrorPattern,
-} from "./engine.js?v=110007";
-import { portrait, coinUrl } from "./pixels.js?v=110007";
-import { backdropUrl, actName } from "./backdrop.js?v=110007";
-import { esc, face, skillInner, goldTag, hpBar } from "./parts.js?v=110007";
-import { sfx, setMusic } from "./sound.js?v=110007";
-import { buzz } from "./native.js?v=110007";
-import * as fx from "./fx.js?v=110007";
-import { battleSetup, mintGold, goldBoost } from "./run.js?v=110007";
+} from "./engine.js?v=110011";
+import { portrait, coinUrl } from "./pixels.js?v=110011";
+import { backdropUrl, actName } from "./backdrop.js?v=110011";
+import { esc, face, skillInner, goldTag, hpBar } from "./parts.js?v=110011";
+import { sfx, setMusic } from "./sound.js?v=110011";
+import { buzz } from "./native.js?v=110011";
+import * as fx from "./fx.js?v=110011";
+import { battleSetup, mintGold, goldBoost } from "./run.js?v=110011";
+import { wideLayout, wideMarkup, statusIcons, intentBadge, slotHtml, skillTip, wireTips } from "./battle-wide.js?v=110011";
 
 let B = null; // { battle, root, ctx, lock, acted }
 
@@ -27,49 +28,79 @@ export function mountBattle(root, ctx) {
   const battle = startBattle(battleSetup(ctx.run, ctx.foe));
   B = { battle, root, ctx, lock: false, acted: false };
   setMusic(ctx.kind === "boss" ? "boss" : "battle");
-  const act = ctx.kind === "lap" ? 4 : ctx.run.act;
-  const label = ctx.kind === "boss" ? "Boss" : ctx.kind === "elite" ? "Elite" : ctx.kind === "lap" ? `Victory lap ${ctx.run.lap + 1}` : "Fight";
-  root.innerHTML = `<div class="screen battle ${ctx.kind}">
-    <header class="bt-top">
-      <span class="bt-where"><b>${esc(label)}</b><small>${esc(actName(act))}</small></span>
-      <span id="bt-gold">${goldTag(ctx.run.gold)}</span>
-      <button class="icon-btn" data-act="menu" aria-label="Menu">☰</button>
-    </header>
-    <section class="stage" id="stage" style="background-image:url(${backdropUrl(act)})">
-      <div class="intent" id="intent"></div>
-      <div class="foe-wrap"><div class="foe" id="foe">${portrait(battle.enemy.id)}</div><div class="foe-shadow"></div></div>
-      <div class="foe-meta">
-        <div class="nameplate"><strong>${esc(battle.enemy.name)}</strong><button class="twist-btn" data-act="twist" aria-label="About this foe">?</button></div>
-        <small class="twist">${esc(ctx.foe.twist || "")}</small>
-        <div id="foe-hp"></div>
-        <div class="chips" id="foe-st"></div>
-      </div>
-      <div class="flash" id="stage-flash"></div>
-    </section>
-    <section class="coinzone">
-      <div class="ribbon" id="ribbon"></div>
-      <div class="combo-chip" id="combo"></div>
-      <div class="coin-stack">
-        <div class="peek" id="peek"></div>
-        <div class="bigcoin" id="coin"><img id="coin-face" src="${coinUrl("H")}" alt=""></div>
-      </div>
-    </section>
-    <section class="bt-actions">
-      <button class="btn btn-flip" data-act="flip" id="flip-btn"></button>
-      <button class="btn btn-ghost btn-reflip" data-act="reflip" id="reflip-btn" hidden>Re-flip</button>
-      <button class="btn btn-end" data-act="end" id="end-btn"></button>
-    </section>
-    <section class="bt-skills" id="skills"></section>
-    <section class="you" id="you">
-      <span class="you-pic" id="you-pic">${portrait(ctx.run.hero)}</span>
-      <span class="you-body"><span class="you-name">${esc(battle.player.name)}<span class="chips" id="you-st"></span></span><span id="you-hp"></span></span>
-      <div class="flash" id="you-flash"></div>
-    </section>
-    <div class="fx-layer" id="fx"></div>
-  </div>`;
-  update();
+  B.label = ctx.kind === "boss" ? "Boss" : ctx.kind === "elite" ? "Elite" : ctx.kind === "lap" ? `Victory lap ${ctx.run.lap + 1}` : "Fight";
+  paint();
   fx.pop($("foe"));
+  watchTurn();
+  if (window.__CB_TEST) Object.assign(window, { __cbB: B, __cbUpdate: update });
   return B;
+}
+
+/** Draws the screen for the phone's current way up. A turn of the phone redraws it with the fight as it stands. */
+function paint() {
+  const { root, ctx, battle, label } = B;
+  const act = ctx.kind === "lap" ? 4 : ctx.run.act;
+  B.wide = wideLayout();
+  B.tips = null;
+  if (B.wide) {
+    root.innerHTML = wideMarkup(ctx, battle, label, B.wide);
+    B.tips = wireTips(root, (id) => {
+      const s = B?.battle.player.skills.find((x) => x.id === id);
+      return s ? skillTip(s, B.battle.round) : "";
+    });
+  } else {
+    root.innerHTML = `<div class="screen battle ${ctx.kind}">
+      <header class="bt-top">
+        <span class="bt-where"><b>${esc(label)}</b><small>${esc(actName(act))}</small></span>
+        <span id="bt-gold">${goldTag(ctx.run.gold)}</span>
+        <button class="icon-btn" data-act="menu" aria-label="Menu">☰</button>
+      </header>
+      <section class="stage" id="stage" style="background-image:url(${backdropUrl(act)})">
+        <div class="intent" id="intent"></div>
+        <div class="foe-wrap"><div class="foe" id="foe">${portrait(battle.enemy.id)}</div><div class="foe-shadow"></div></div>
+        <div class="foe-meta">
+          <div class="nameplate"><strong>${esc(battle.enemy.name)}</strong><button class="twist-btn" data-act="twist" aria-label="About this foe">?</button></div>
+          <small class="twist">${esc(ctx.foe.twist || "")}</small>
+          <div id="foe-hp"></div>
+          <div class="chips" id="foe-st"></div>
+        </div>
+        <div class="flash" id="stage-flash"></div>
+      </section>
+      <section class="coinzone">
+        <div class="ribbon" id="ribbon"></div>
+        <div class="combo-chip" id="combo"></div>
+        <div class="coin-stack">
+          <div class="peek" id="peek"></div>
+          <div class="bigcoin" id="coin"><img id="coin-face" src="${coinUrl("H")}" alt=""></div>
+        </div>
+      </section>
+      <section class="bt-actions">
+        <button class="btn btn-flip" data-act="flip" id="flip-btn"></button>
+        <button class="btn btn-ghost btn-reflip" data-act="reflip" id="reflip-btn" hidden>Re-flip</button>
+        <button class="btn btn-end" data-act="end" id="end-btn"></button>
+      </section>
+      <section class="bt-skills" id="skills"></section>
+      <section class="you" id="you">
+        <span class="you-pic" id="you-pic">${portrait(ctx.run.hero)}</span>
+        <span class="you-body"><span class="you-name">${esc(battle.player.name)}<span class="chips" id="you-st"></span></span><span id="you-hp"></span></span>
+        <div class="flash" id="you-flash"></div>
+      </section>
+      <div class="fx-layer" id="fx"></div>
+    </div>`;
+  }
+  update();
+}
+
+let watching = false;
+function watchTurn() {
+  if (watching) return;
+  watching = true;
+  const mq = matchMedia("(orientation: landscape) and (max-height: 560px)");
+  mq.addEventListener("change", () => {
+    if (!B || B.lock) return;
+    if (!!wideLayout() === !!B.wide) return;
+    paint();
+  });
 }
 
 /** Keys for a desktop: space flips, a number casts that skill, E ends the turn. */
@@ -125,6 +156,16 @@ function progress(ribbon, pat) {
   return 0;
 }
 
+function wideSlots(battle) {
+  const ready = new Set(availableSkills(battle).map((s) => s.id));
+  return battle.player.skills.map((s) => {
+    const rest = skillRestLabel(s, battle.round);
+    const isReady = ready.has(s.id) && battle.phase === "player";
+    const lit = rest ? 0 : Math.max(progress(battle.ribbon, s.pattern), battle.player.mods.mirrorMatch ? progress(battle.ribbon, mirrorPattern(s.pattern)) : 0);
+    return slotHtml(s, { ready: isReady, rest, lit, sealed: s.sealed }, face);
+  });
+}
+
 function skillsHtml(battle) {
   const ready = new Set(availableSkills(battle).map((s) => s.id));
   return battle.player.skills
@@ -147,11 +188,19 @@ function update() {
   const { battle, ctx } = B;
   const p = battle.player;
   const e = battle.enemy;
-  $("foe-hp").innerHTML = hpBar(e.hp, e.maxHp, "hp-foe") + (e.armor ? `<span class="armor-badge">🛡 ${e.armor}</span>` : "");
-  $("foe-st").innerHTML = chips(e);
-  $("you-hp").innerHTML = hpBar(p.hp, p.maxHp, "hp-you") + (p.armor ? `<span class="armor-badge">🛡 ${p.armor}</span>` : "");
-  $("you-st").innerHTML = chips(p);
-  $("intent").innerHTML = intentHtml(battle);
+  if (B.wide) {
+    $("foe-hp").innerHTML = hpBar(e.hp, e.maxHp, "hp-foe");
+    $("you-hp").innerHTML = hpBar(p.hp, p.maxHp, "hp-you");
+    $("foe-st").innerHTML = statusIcons(e);
+    $("you-st").innerHTML = statusIcons(p);
+    $("intent").innerHTML = intentBadge(battle);
+  } else {
+    $("foe-hp").innerHTML = hpBar(e.hp, e.maxHp, "hp-foe") + (e.armor ? `<span class="armor-badge">🛡 ${e.armor}</span>` : "");
+    $("foe-st").innerHTML = chips(e);
+    $("you-hp").innerHTML = hpBar(p.hp, p.maxHp, "hp-you") + (p.armor ? `<span class="armor-badge">🛡 ${p.armor}</span>` : "");
+    $("you-st").innerHTML = chips(p);
+    $("intent").innerHTML = intentHtml(battle);
+  }
   $("intent").classList.toggle("empty", !enemyIntent(battle));
   const slots = [];
   const shown = Math.max(battle.ribbon.length + battle.purse, 1);
@@ -178,7 +227,12 @@ function update() {
   const end = $("end-btn");
   end.innerHTML = `<b>End turn</b><small>${B.acted && gold ? `+${gold} gold` : "no gold"}</small>`;
   end.disabled = !mine;
-  $("skills").innerHTML = skillsHtml(battle);
+  if (B.wide) {
+    const slots = wideSlots(battle);
+    const half = Math.ceil(slots.length / 2);
+    $("wing-l").innerHTML = slots.slice(0, Math.max(3, half)).join("");
+    $("wing-r").innerHTML = slots.slice(Math.max(3, half)).join("");
+  } else $("skills").innerHTML = skillsHtml(battle);
   $("bt-gold").innerHTML = goldTag(ctx.run.gold);
   B.root.querySelector(".battle").classList.toggle("enemy-turn", battle.phase === "enemy");
 }
@@ -255,7 +309,11 @@ export async function onBattleAct(act, el) {
   if (!B) return false;
   if (act === "flip") await doFlip();
   else if (act === "reflip") await doReflip();
-  else if (act === "cast") await doCast(el.dataset.id);
+  else if (act === "cast") {
+    if (B.tips?.consumeHold()) return true;
+    B.tips?.hide();
+    await doCast(el.dataset.id);
+  }
   else if (act === "end") await endPlayerTurn();
   else if (act === "twist") {
     const foe = B.ctx.foe;
@@ -317,13 +375,13 @@ async function doCast(id) {
   B.acted = true;
   update();
   sfx.whoosh();
-  await fx.lunge($("you-pic"), -40, 300);
+  await (B.wide ? fx.lunge($("you-pic"), 70, 300, "X") : fx.lunge($("you-pic"), -40, 300));
   const foeBefore = { hp: b.enemy.hp, max: b.enemy.maxHp, armor: b.enemy.armor };
   const res = cast(b, id);
   if (!B) return;
   update();
   // A big hit lands when its coins arrive, so the foe's bar waits for them.
-  if (res.events.some((ev) => ev.type === "big")) $("foe-hp").innerHTML = hpBar(foeBefore.hp, foeBefore.max, "hp-foe") + (foeBefore.armor ? `<span class="armor-badge">🛡 ${foeBefore.armor}</span>` : "");
+  if (res.events.some((ev) => ev.type === "big")) $("foe-hp").innerHTML = hpBar(foeBefore.hp, foeBefore.max, "hp-foe") + (!B.wide && foeBefore.armor ? `<span class="armor-badge">🛡 ${foeBefore.armor}</span>` : "");
   await show(res.events);
   update();
   if (await checkOver()) return;
@@ -370,7 +428,7 @@ async function enemyTurn() {
     await fx.windup($("foe"));
     if (!B) return;
     const res = cast(b, id);
-    if (skill.damage) fx.strike($("foe"));
+    if (skill.damage) (B.wide ? fx.strike($("foe"), -70, "X") : fx.strike($("foe")));
     else fx.pop($("foe"));
     await fx.wait(140);
     update();

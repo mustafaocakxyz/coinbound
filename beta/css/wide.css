@@ -1,0 +1,136 @@
+/* Landscape fight screen (battle-wide.js). Two layouts share one markup:
+ *  .wings - skills on both sides of the arena, three per wing (thumbs on both sides)
+ *  .deck  - the arena on the left, a 2x3 skill deck on the right (one-handed right thumb) */
+
+#app:has(.battle.wide) { width: 100%; }
+
+.battle.wide {
+  display: grid;
+  padding: 6px max(10px, env(safe-area-inset-right)) calc(6px + var(--safe-b)) max(10px, env(safe-area-inset-left));
+  gap: 6px;
+  grid-template-rows: 30px minmax(0, 1fr) 54px;
+}
+.battle.wide > * { min-width: 0; min-height: 0; }
+.battle.wide.wings {
+  grid-template-columns: clamp(118px, 18vw, 156px) minmax(0, 1fr) clamp(118px, 18vw, 156px);
+  grid-template-areas: "top top top" "wl arena wr" "bot bot bot";
+}
+.battle.wide.deck {
+  grid-template-columns: minmax(0, 1fr) clamp(104px, 15vw, 132px) clamp(104px, 15vw, 132px);
+  grid-template-areas: "top top top" "arena wl wr" "bot bot bot";
+}
+
+/* ---------- Top bar: where you are, every relic, your coin, gold */
+.wt-top { grid-area: top; display: flex; align-items: center; gap: 8px; }
+.wt-top .bt-where { flex: none; flex-direction: row; align-items: baseline; gap: 6px; }
+.wt-top .bt-where b { font-size: 13px; }
+.wt-top .bt-where small { font-size: 11px; }
+.w-relics { flex: 1; display: flex; gap: 3px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
+.w-relics::-webkit-scrollbar { display: none; }
+.w-relic, .w-coin { flex: none; width: 26px; height: 26px; display: grid; place-items: center; background: #0f141e; box-shadow: inset 0 0 0 2px #232d40; cursor: help; }
+.w-relic .ico, .w-coin .ico { width: 22px; height: 22px; }
+.w-relic.rare { box-shadow: inset 0 0 0 2px #5e48a0; }
+.w-relic.keystone { box-shadow: inset 0 0 0 2px #b8642a; }
+.w-relic.starter { box-shadow: inset 0 0 0 2px #8a6a28; }
+.w-coin { box-shadow: inset 0 0 0 2px #8a6a28; background: #1f1a0c; }
+.wt-top .icon-btn { width: 32px; height: 28px; font-size: 15px; margin: 2px 2px 4px; }
+.wt-top .gold b { font-size: 13px; }
+
+/* ---------- Wings and skill slots */
+.wing-l { grid-area: wl; }
+.wing-r { grid-area: wr; }
+.wing { display: flex; flex-direction: column; gap: 9px; padding: 3px 2px 5px; }
+.battle.wide.enemy-turn .wing, .battle.wide.enemy-turn .wt-bottom > .btn { opacity: .55; }
+.bskill.slot {
+  flex: 1 1 0; min-height: 0; width: auto !important; margin: 0 !important;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  padding: 6px 4px 5px !important; position: relative; text-align: center; overflow: visible;
+}
+.bskill.slot .pattern { gap: 1px; }
+.bskill.slot .pattern .face { width: clamp(12px, 1.9vw, 16px) !important; height: clamp(12px, 1.9vw, 16px) !important; }
+.bskill.slot .sk-name { font-size: clamp(11.5px, 1.6vw, 13.5px); font-weight: 700; line-height: 1.1; }
+.bskill.slot .lv { font-style: normal; color: var(--green, #6fd39a); margin-left: 3px; font-size: .9em; }
+.fx-row { display: flex; gap: 5px; flex-wrap: wrap; justify-content: center; }
+.fx { display: inline-flex; align-items: center; gap: 1px; }
+.fx .ico { width: 15px; height: 15px; }
+.fx b { font-size: 12px; font-weight: 800; color: #eef0f6; text-shadow: 0 1px 0 #000; }
+.fx.dmg b { color: #ffb3a8; }
+.bskill.slot .go, .bskill.slot .rest {
+  position: absolute; top: -8px; left: 50%; transform: translateX(-50%);
+  font-size: 9px; padding: 2px 6px; white-space: nowrap;
+}
+.bskill.slot .rest { background: #0f141e; color: #8a94a8; font-style: normal; font-family: "Silkscreen", monospace; box-shadow: 0 0 0 1px #2c3850; }
+.bskill.slot.resting { filter: grayscale(.6) brightness(.7); }
+
+/* ---------- The arena: two fighters facing each other */
+.battle.wide .stage.arena {
+  grid-area: arena; height: auto !important; margin: 0 2px 4px;
+  display: grid; grid-template-columns: 1fr 1fr; align-items: stretch; padding: 6px 10px 8px;
+  border-radius: 0; border: 0;
+  box-shadow: inset 0 -70px 60px -30px rgba(0, 0, 0, .7), 0 0 0 2px #2c3850, 0 4px 0 2px rgba(0, 0, 0, .45);
+}
+.fighter { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; min-height: 0; z-index: 1; }
+.f-body { position: relative; flex: 1 1 0; min-height: 0; width: 100%; display: flex; align-items: flex-end; justify-content: center; }
+.f-sprite { height: min(100%, 150px); display: flex; align-items: flex-end; justify-content: center; transform-origin: 50% 100%; }
+.f-sprite img { height: 100%; width: auto; image-rendering: pixelated; filter: drop-shadow(0 5px 0 rgba(0, 0, 0, .35)); }
+.f-sprite.foe { animation: breathe 3s ease-in-out infinite; }
+.battle.wide.boss .f-sprite.foe, .battle.wide.elite .f-sprite.foe { height: min(100%, 172px); }
+.f-shadow { position: absolute; bottom: -3px; left: 50%; width: 46%; height: 10px; transform: translateX(-50%); background: radial-gradient(ellipse, rgba(0, 0, 0, .6), transparent 70%); z-index: -1; }
+.f-hud { width: min(100%, 190px); display: flex; flex-direction: column; gap: 2px; }
+.f-name { font-weight: 700; font-size: 12.5px; text-shadow: 0 1px 0 #000; display: flex; align-items: center; gap: 4px; }
+.f-name .q { font-style: normal; font-size: 10px; width: 14px; height: 14px; display: grid; place-items: center; background: #2a3550; color: #c4ccdc; }
+.foe-side .f-hud { align-self: center; }
+.f-hud .hpbar { height: 13px; }
+.f-hud .hpbar em { font-size: 10px; }
+.f-status { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; min-height: 22px; }
+.battle.wide .flash { position: absolute; inset: 0; pointer-events: none; }
+
+/* Status icons with numbers */
+.st { display: inline-flex; align-items: center; gap: 2px; padding: 1px 4px 1px 2px; background: rgba(8, 10, 16, .78); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); cursor: help; }
+.st .ico { width: 17px; height: 17px; }
+.st b { font-size: 12px; font-weight: 800; color: #fff; text-shadow: 0 1px 0 #000; }
+.st-bleed { box-shadow: inset 0 0 0 1px #a02838; }
+.st-burn { box-shadow: inset 0 0 0 1px #c8641c; }
+.st-poison { box-shadow: inset 0 0 0 1px #5a9a2a; }
+.st-armor, .st-armored { box-shadow: inset 0 0 0 1px #5a80c0; }
+.st-regen { box-shadow: inset 0 0 0 1px #2a9a5a; }
+.st-weak, .st-expose { box-shadow: inset 0 0 0 1px #a8641c; }
+.st-frenzied { box-shadow: inset 0 0 0 1px #d83a2a; }
+
+/* Foe intent: a small badge over its head */
+.battle.wide .intent { position: static; display: block; padding: 0; background: none; border: 0; min-height: 22px; }
+.battle.wide .intent.empty { visibility: hidden; }
+.intent-in { display: inline-flex; align-items: center; gap: 5px; padding: 2px 7px 2px 5px; background: rgba(20, 6, 8, .86); box-shadow: inset 0 0 0 2px #a8382c; cursor: help; }
+.intent-in small { font-family: "Silkscreen", monospace; font-size: 9px; color: #ffb3a8; text-transform: uppercase; }
+.intent-in .ico { width: 16px; height: 16px; }
+.battle.wide .intent.firing .intent-in { animation: intentFire .5s ease; }
+
+/* ---------- Bottom: End turn | coin row | coin | Flip */
+.wt-bottom { grid-area: bot; display: grid; grid-template-columns: clamp(118px, 18vw, 156px) minmax(0, 1fr) auto clamp(118px, 18vw, 156px); align-items: center; gap: 8px; }
+.w-acts { display: flex; gap: 4px; min-width: 0; }
+.w-acts .btn-flip { flex: 1; }
+.w-acts .btn-reflip { flex: none; font-size: 10px; padding: 4px 6px 7px; }
+.battle.wide.deck .wt-bottom { grid-template-columns: clamp(110px, 16vw, 150px) minmax(0, 1fr) auto calc(clamp(104px, 15vw, 132px) * 2 + 6px); }
+.wt-bottom .btn { min-height: 44px !important; margin: 3px 3px 6px; padding: 4px 8px 7px; width: auto; }
+.hero .f-sprite { height: min(86%, 132px); }
+.wt-bottom .btn-reflip:not([hidden]) { display: block; }
+.w-row { display: flex; align-items: center; gap: 8px; justify-content: center; }
+.battle.wide .ribbon { flex: 0 1 auto; flex-wrap: nowrap; justify-content: center; }
+.battle.wide .slot, .battle.wide .slot .face { width: clamp(20px, 3.2vw, 26px); height: clamp(20px, 3.2vw, 26px); }
+.battle.wide .coin-stack { gap: 6px; }
+.battle.wide .bigcoin { width: 44px; height: 44px; }
+.battle.wide .peek small { font-size: 8px; }
+
+/* ---------- Info card */
+.tip {
+  position: absolute; z-index: 30; max-width: 250px; padding: 8px 10px 9px; display: none; flex-direction: column; gap: 4px;
+  background: #121828; color: #dfe4ee; font-size: 12.5px; line-height: 1.35; pointer-events: none;
+  box-shadow: 0 -2px 0 0 #f2b53c, 0 2px 0 0 #f2b53c, -2px 0 0 0 #f2b53c, 2px 0 0 0 #f2b53c, 0 6px 0 2px rgba(0, 0, 0, .5);
+}
+.tip.on { display: flex; }
+.tip b { font-family: "Silkscreen", monospace; font-weight: 400; font-size: 12px; color: #ffe08a; }
+.tip small { color: #8a94a8; font-size: 11px; }
+.tip-pat { display: flex; gap: 2px; }
+.tip-pat .face { width: 14px; height: 14px; }
+.tip::after { content: ""; position: absolute; left: calc(var(--ax, 50%) - 6px); bottom: -8px; border: 6px solid transparent; border-top-color: #f2b53c; border-bottom: 0; }
+.tip.below::after { bottom: auto; top: -8px; border: 6px solid transparent; border-bottom-color: #f2b53c; border-top: 0; }

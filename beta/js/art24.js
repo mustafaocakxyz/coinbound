@@ -1140,11 +1140,182 @@ const EVENT = {
   },
 };
 
+
+// ---------- Status and effect icons: bold shapes that read at 16-20px
+
+const STATUS = {
+  bleed(g) {
+    const R = ramp("#e0283c");
+    poly(g, [[12, 1], [19, 12], [5, 12]], R);
+    disc(g, 12, 14.5, 7.2, R);
+    rect(g, 8, 10, 2, 5, R.h);
+    p(g, 9, 9, W);
+  },
+  burn(g) {
+    flame(g, 12, 22, 22, 6.5);
+    flame(g, 12, 22, 12, 3.2, ramp("#ffd45a"));
+  },
+  poison(g) {
+    const R = ramp("#7ad83a");
+    disc(g, 12, 14, 8.5, R);
+    poly(g, [[8, 7], [16, 7], [14, 2], [10, 2]], R);
+    rect(g, 9, 1, 6, 2, ramp("#5a7a2a").m);
+    rect(g, 8, 12, 3, 3, INK);
+    rect(g, 13, 12, 3, 3, INK);
+    rect(g, 10, 17, 4, 1, INK);
+    p(g, 7, 10, W);
+  },
+  regen(g) {
+    const R = ramp("#4ad07a");
+    rect(g, 9, 2, 6, 20, R.m);
+    rect(g, 2, 9, 20, 6, R.m);
+    rect(g, 9, 2, 2, 20, R.h);
+    rect(g, 2, 9, 20, 2, R.h);
+    rect(g, 13, 2, 2, 20, R.d);
+    rect(g, 2, 13, 20, 2, R.d);
+  },
+  thorns(g) {
+    const R = ramp("#5aa040");
+    const T = ramp("#e8f0b0");
+    line(g, 3, 20, 21, 4, R.m, 3);
+    for (const [x, y] of [[6, 17], [11, 12], [16, 8]]) {
+      poly(g, [[x - 1, y - 1], [x + 2, y - 1], [x - 4, y - 7]], T);
+      poly(g, [[x + 2, y + 2], [x + 2, y - 1], [x + 8, y + 4]], T);
+    }
+    line(g, 4, 20, 21, 5, R.h);
+  },
+
+  weak(g) {
+    // A snapped blade and a falling arrow: hits deal less.
+    poly(g, [[2, 14], [9, 7], [11, 9], [4, 16]], SILVER);
+    poly(g, [[11, 5], [15, 1], [17, 3], [13, 7]], SILVER);
+    line(g, 1, 17, 5, 21, GOLD.m, 2);
+    const A = ramp("#b47aff");
+    rect(g, 16, 8, 4, 9, A.m);
+    poly(g, [[12, 16], [24, 16], [18, 23]], A);
+    rect(g, 16, 8, 1, 9, A.h);
+  },
+  expose(g) {
+    const R = ramp("#ff8a3a");
+    ring(g, 12, 12, 10, R.m, 2);
+    ring(g, 12, 12, 5.5, R.m, 2);
+    disc(g, 12, 12, 2, R, R.h);
+    rect(g, 11, 0, 2, 5, R.h);
+    rect(g, 11, 19, 2, 5, R.h);
+    rect(g, 0, 11, 5, 2, R.h);
+    rect(g, 19, 11, 5, 2, R.h);
+  },
+  focus(g) {
+    const R = ramp("#5ac8f0");
+    ell(g, 12, 12, 11, 7, ramp("#e8f4ff"));
+    disc(g, 12, 12, 5, R);
+    disc(g, 12, 12, 2.2, ramp("#1a2a4a"), ramp("#1a2a4a").m);
+    p(g, 10, 10, W);
+  },
+  armor(g) {
+    poly(g, [[3, 2], [21, 2], [21, 12], [12, 22], [3, 12]], ramp("#7aa8e8"));
+    poly(g, [[6, 5], [18, 5], [18, 11], [12, 18], [6, 11]], ramp("#a8ccff"));
+    rect(g, 11, 5, 2, 13, ramp("#5a80c0").m);
+    p(g, 7, 6, W);
+  },
+  rise(g) {
+    const B2 = ramp("#e8e0d0");
+    ell(g, 12, 13, 9, 8, B2);
+    rect(g, 7, 19, 11, 4, B2.m);
+    rect(g, 7, 22, 11, 1, B2.d);
+    rect(g, 7, 11, 4, 4, [120, 230, 150]);
+    rect(g, 14, 11, 4, 4, [120, 230, 150]);
+    rect(g, 12, 16, 1, 2, INK);
+    for (const x of [9, 12, 15]) p(g, x, 21, INK);
+    poly(g, [[12, 0], [17, 6], [7, 6]], ramp("#78e696"));
+  },
+
+  armored(g) {
+    STATUS.armor(g);
+    for (const [x, y] of [[7, 7], [16, 7], [12, 15]]) disc(g, x, y, 1.2, SILVER, SILVER.h);
+  },
+  splitting(g) {
+    const R = ramp("#6ad0a0");
+    ell(g, 7, 14, 6, 6, R);
+    ell(g, 17, 14, 6, 6, R);
+    line(g, 12, 4, 12, 22, INK);
+    rect(g, 5, 12, 2, 2, INK);
+    rect(g, 17, 12, 2, 2, INK);
+  },
+  thieving(g) {
+    coinFace(g, 15, 9, 6, GOLD);
+    const S = ramp("#c89068");
+    poly(g, [[1, 22], [3, 13], [10, 11], [13, 15], [9, 17], [9, 22]], S);
+    rect(g, 10, 11, 3, 2, S.l);
+  },
+  frenzied(g) {
+    const R = ramp("#ff4a3a");
+    flame(g, 12, 23, 23, 7.5, R);
+    rect(g, 7, 12, 4, 2, INK);
+    rect(g, 13, 12, 4, 2, INK);
+    line(g, 7, 10, 10, 11, INK);
+    line(g, 17, 10, 14, 11, INK);
+    rect(g, 9, 17, 6, 1, INK);
+  },
+  dmg(g) {
+    poly(g, [[19, 2], [22, 2], [22, 5], [9, 18], [6, 15]], ramp("#e8eef8"));
+    line(g, 20, 3, 8, 15, W);
+    line(g, 4, 13, 11, 20, GOLD.m, 2);
+    line(g, 2, 22, 6, 18, WOOD.m, 2);
+  },
+  heal(g) {
+    heartShape(g, 12, 11, 7.5, ramp("#ff5a7a"));
+    rect(g, 6, 6, 2, 2, W);
+  },
+
+  lifesteal(g) {
+    heartShape(g, 12, 13, 6.5, ramp("#a8182c"));
+    for (const x of [8, 14]) {
+      rect(g, x, 2, 3, 8, [250, 246, 236]);
+      p(g, x + 1, 10, [250, 246, 236]);
+      rect(g, x, 2, 1, 8, [255, 255, 255]);
+    }
+    p(g, 6, 9, W);
+  },
+  steal(g) {
+    STATUS.thieving(g);
+  },
+  pierce(g) {
+    line(g, 2, 22, 20, 4, WOOD.l, 2);
+    poly(g, [[22, 2], [13, 4], [20, 11]], SILVER);
+    poly(g, [[2, 22], [2, 16], [5, 19]], ramp("#e05a5a"));
+    poly(g, [[2, 22], [8, 22], [5, 19]], ramp("#e05a5a"));
+  },
+  jinx(g) {
+    coinFace(g, 12, 12, 10, ramp("#9a6ae0"));
+    ell(g, 12, 12, 6, 4, ramp("#f0e8ff"));
+    disc(g, 12, 12, 2, INK, INK);
+  },
+  seal(g) {
+    STOP.lock(g);
+  },
+  star(g) {
+    const st = [];
+    for (let i = 0; i < 10; i += 1) {
+      const t = -Math.PI / 2 + (i / 10) * Math.PI * 2;
+      const r = i % 2 ? 4.4 : 11;
+      st.push([12 + Math.cos(t) * r, 12.5 + Math.sin(t) * r]);
+    }
+    poly(g, st, ramp("#c8a0ff"));
+  },
+  info(g) {
+    disc(g, 12, 12, 10, ramp("#3a4a6a"));
+    rect(g, 11, 6, 3, 3, W);
+    rect(g, 11, 10, 3, 8, W);
+  },
+};
+
 export const ART = {};
 for (const [k, f] of Object.entries(RELIC)) ART[`relic-${k}`] = f;
 for (const [k, f] of Object.entries(STOP)) ART[k] = f;
 for (const [k, f] of Object.entries(COIN)) ART[`coin-${k}`] = f;
 for (const [k, f] of Object.entries(EVENT)) ART[`ev-${k}`] = f;
+for (const [k, f] of Object.entries(STATUS)) ART[`st-${k}`] = f;
 
 export function drawArt(name) {
   const f = ART[name];
