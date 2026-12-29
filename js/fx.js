@@ -12,12 +12,13 @@ function anim(el, frames, opts) {
   }
 }
 
-export function lunge(el, dy = -34, ms = 320) {
+export function lunge(el, dy = -34, ms = 320, axis = "Y") {
+  const t = (v) => `translate${axis}(${v}px)`;
   return anim(el, [
-    { transform: "translateY(0) scale(1)" },
-    { transform: `translateY(${dy * -0.18}px) scale(0.96)`, offset: 0.25 },
-    { transform: `translateY(${dy}px) scale(1.08)`, offset: 0.55 },
-    { transform: "translateY(0) scale(1)" },
+    { transform: `${t(0)} scale(1)` },
+    { transform: `${t(dy * -0.18)} scale(0.96)`, offset: 0.25 },
+    { transform: `${t(dy)} scale(1.08)`, offset: 0.55 },
+    { transform: `${t(0)} scale(1)` },
   ], { duration: ms, easing: "cubic-bezier(.3,.7,.3,1)" });
 }
 
@@ -29,10 +30,10 @@ export function windup(el) {
   ], { duration: 300, easing: "ease-out", fill: "forwards" });
 }
 
-export function strike(el, dy = 46) {
+export function strike(el, dy = 46, axis = "Y") {
   return anim(el, [
     { transform: "translateY(-8px) scale(1.06)" },
-    { transform: `translateY(${dy}px) scale(1.12)`, offset: 0.4 },
+    { transform: `translate${axis}(${dy}px) scale(1.12)`, offset: 0.4 },
     { transform: "translateY(0) scale(1)" },
   ], { duration: 360, easing: "cubic-bezier(.5,0,.3,1)" });
 }
